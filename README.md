@@ -14,6 +14,9 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | --- | --- |
 | 弹幕（兼容弹弹play） | 自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器 |
 | 番组计划 | 从番组计划（Bangumi）取动画的中文名、简介、评分和海报 |
+| TVDB | 从 TheTVDB 取剧集的资料、海报和各季海报，要自己的 API 密钥 |
+| Fanart | 从 Fanart.tv 补充海报、背景图和各季海报，要自己的 API 密钥 |
+| 短剧接口 | 让「在线媒体」能读取提供短剧 JSON 接口的站点，站点自己添加 |
 | WebDAV | 把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS |
 
 ## 写插件
@@ -28,7 +31,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | 目录 | 内容 |
 | --- | --- |
 | `sdk/` | 类型文件，编辑器用来提示 |
-| `templates/` | 弹幕、刮削源、备份三个模板，带样例数据 |
+| `templates/` | 弹幕、刮削源、备份、在线源四个模板，带样例数据 |
 | `docs/` | 文档 |
 | `plugins/` | 插件源码，每个目录一个 |
 | `packages/` | 已发布的安装包和索引，由自动发布生成，不要手改 |

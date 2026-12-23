@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "fyms.fanart",
+  "name": "Fanart",
+  "version": "1.0.0",
+  "description": "从 Fanart.tv 补充海报、背景图和各季海报",
+  "author": "FYMS",
+  "homepage": "https://fanart.tv",
+  "runtime": "js",
+  "engines": { "host": ">=1.1" },
+  "provides": [
+    {
+      "type": "metadata",
+      "api": 1,
+      "options": {
+        "stableKey": "fanart",
+        "label": "Fanart",
+        "media": ["movie", "series"],
+        "imagesOnly": true,
+        "lookupKinds": ["tmdb", "tvdb"]
+      }
+    }
+  ],
+  "permissions": {
+    "http": [{ "hosts": ["webservice.fanart.tv"], "reason": "取海报和背景图" }]
+  },
+  "limits": { "buckets": { "api": { "everyMs": 200, "burst": 10 } } },
+  "settings": [
+    {
+      "key": "api_key", "label": "API 密钥", "type": "secret", "required": true, "maxLength": 200,
+      "help": "在 fanart.tv 登录后，从 API 页面申请。"
+    }
+  ],
+  "dataVersion": 1
+}

@@ -1,6 +1,6 @@
 # 十分钟写一个插件
 
-插件是一个文件夹，里面有清单 `plugin.json` 和代码 `main.js`，都是普通文本，不用安装依赖，也没有构建步骤。这里用弹幕插件举例，刮削源和备份的做法相同。
+插件是一个文件夹，里面有清单 `plugin.json` 和代码 `main.js`，都是普通文本，不用安装依赖，也没有构建步骤。这里用弹幕插件举例，刮削源、备份和在线源的做法相同。
 
 ## 准备
 
@@ -11,13 +11,13 @@
 先定义一个短命令，后面都用它：
 
 ```bash
-fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-21228bd plugin "$@"; }
+fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-affdf67 plugin "$@"; }
 ```
 
 Windows 的 PowerShell 写成：
 
 ```powershell
-function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-21228bd plugin @args }
+function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-affdf67 plugin @args }
 ```
 
 运行 `fp help`，看到「用法：fyms plugin」就是装对了。
@@ -33,6 +33,7 @@ function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sh
 | `danmaku` | 弹幕来源 |
 | `metadata` | 刮削源 |
 | `backup` | 备份存放的地方 |
+| `source` | 在线源 |
 
 把整个仓库下载下来，在 `plugins/` 旁边照着放，类型文件的相对路径就不用改：
 
@@ -141,6 +142,7 @@ fp pack plugins/my-danmaku
 | `danmaku` | 不用再设置，播放时按插件配置的添加先后询问 |
 | `metadata` | 自动启用，排在同类来源的最后。要提前，到「元数据 → 刮削配置」调整顺序 |
 | `backup.target` | 到「系统 → 维护 → 备份与恢复」新建计划时选它 |
+| `source` | 到「在线媒体 → 站点」添加站点，类型选它的名称 |
 
 ## 6. 发新版本
 

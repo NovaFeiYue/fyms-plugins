@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "example.source",
+  "name": "在线源模板",
+  "version": "1.0.0",
+  "description": "读取你自己放在网上的片单，在「在线媒体」里浏览和播放",
+  "author": "你的名字",
+  "runtime": "js",
+  "engines": { "host": ">=1.1" },
+  "provides": [
+    {
+      "type": "source", "api": 1,
+      "options": {
+        "engine": "example-catalog",
+        "label": "片单文件",
+        "capabilities": ["live_resolve", "category_search"],
+        "fields": [
+          { "key": "endpoints", "label": "站点地址（每行一个）", "type": "lines", "placeholder": "https://files.example.com", "help": "片单文件所在的目录。写了几个时，打不开会自动换下一个。" },
+          { "key": "catalog", "label": "片单文件名", "type": "text", "placeholder": "titles.json", "help": "不写是 titles.json。" }
+        ]
+      }
+    }
+  ],
+  "permissions": {},
+  "limits": { "buckets": { "default": { "everyMs": 200, "burst": 5 } } },
+  "dataVersion": 1
+}

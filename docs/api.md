@@ -2,7 +2,7 @@
 
 类型文件 [index.d.ts](../sdk/index.d.ts) 列出了全部字段，编辑器会读它。这里写各项的含义和限制。
 
-现在的接口版本是 1.0，扩展点都是试验状态，字段还可能改。
+现在的接口版本是 1.1，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.1」的内容时，清单里写 `"host": ">=1.1"`；不用的写 `>=1.0`，旧版 FYMS 也能装。
 
 ## 安装包
 
@@ -54,7 +54,7 @@
 | `provides` | 接哪些扩展点，每个只能写一次。见下面「扩展点」 |
 | `permissions` | 见[权限说明](./permissions.md) |
 | `limits.memoryMb` | 最多用多少内存，64 到 128，默认 128 |
-| `limits.buckets` | 限速桶。`everyMs` 是平均隔多久一次，`burst` 是能连着用几次。名为 `default` 的桶对没有指定桶的请求生效 |
+| `limits.buckets` | 限速桶。`everyMs` 是平均隔多久一次，`burst` 是能连着用几次，`minGapMs` 是两次之间至少隔多久（可以不写，要接口 1.1）。名为 `default` 的桶对没有指定桶的请求生效 |
 | `dataVersion` | 存在 `store` 里的数据的版本，格式变了就加 1，并写 `migrate` 方法 |
 
 ## 设置项
@@ -101,7 +101,7 @@ definePlugin({
 
 | 字段 | 说明 |
 | --- | --- |
-| `purpose` | `interactive` 用户在等，`background` 后台任务，`probe` 测试连接 |
+| `purpose` | `interactive` 用户在等，`background` 后台任务，`probe` 测试连接，`inspect` 只读自己记的状态，这时不能联网 |
 | `deadlineMs` | 最迟什么时候返回，Unix 毫秒。到时间没有返回就中止 |
 | `attempt` | 第几次尝试 |
 | `instanceId`、`callId` | 哪一份配置、哪一次调用 |
@@ -132,7 +132,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | 代码 | 什么时候用 |
 | --- | --- |
 | `not_found` | 对方明确说没有。**会被记住一段时间，出错时绝不能用** |
-| `rate_limited` | 请求太频繁。写上 `retryAfterMs`，这份配置会停到那时候；不写停 1 分钟 |
+| `rate_limited` | 请求太频繁。写上 `retryAfterMs`，这份配置会停到那时候；不写停 1 分钟。自己限速的额度用完、没有真的去问时加上 `notAsked: true`，就不会停（要接口 1.1） |
 | `auth_required` | 没有密钥，或密钥不对 |
 | `auth_expired` | 登录过期 |
 | `forbidden` | 对方拒绝，或没有权限 |
@@ -185,9 +185,13 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `stableKey` | 源的编号，小写字母开头，2 到 32 个字符。会写进影片的资料里，发布后不能改 |
 | `label` | 源的名称，最多 20 个字，必须有 |
 | `media` | 能回答哪种条目：`movie` 电影，`series` 剧集。必须有。调用时的 `media` 只会是这里写了的 |
-| `kinds` | 默认用在哪类片子上：`movie` 所有电影，包括动画电影；`anime` 动画剧集，看媒体库、目录和文件名里有没有「动画」「动漫」「番剧」等字样；`series` 其他剧集。必须有 |
+| `kinds` | 默认用在哪类片子上：`movie` 所有电影，包括动画电影；`anime` 动画剧集，看媒体库、目录和文件名里有没有「动画」「动漫」「番剧」等字样；`series` 其他剧集。除非只提供图片，否则必须有 |
 | `searchIgnoresYear` | 搜索结果和年份无关的条目，例如 `["series"]`。写了以后，FYMS 不会只因为年份不同再问一次。`year` 照样会传 |
 | `tmdbBridge` | 认出来之后，用哪个片名去 TMDB 再对一次，对上了以 TMDB 为主：`none`、`title`、`originalTitle`。不写是 `none`。`externalIds` 里已经能给出 `tmdb` 的不用写，FYMS 会直接用那个编号去 TMDB 补资料 |
+| `aliasCheck` | 搜完还认不准时，给哪些候选取别名再核对一次。写成 `{ "maxYearDiff": 1, "withoutYear": true, "limit": 1 }`：年份最多差几年（0 到 3）、目录没写年份时要不要核对、最多核对几条（1 到 5）。每条会多调用一次 `get`，用里面的 `aliases`。不写就不核对 |
+| `lookupKinds` | 能用哪些别的网站的编号换成自己的，例如 `["tmdb", "imdb"]`，最多 10 种。写了就要有 `lookup` 方法 |
+| `imagesOnly` | 只提供图片，不参与识别。写 `true` 时不要写 `kinds`，`get` 可以不返回 `title` |
+| `status` | 写 `true` 表示有 `status` 方法 |
 
 有人在等时每次调用最多 20 秒，后台刮削时最多 40 秒，包括限速排队的时间。
 
@@ -196,6 +200,8 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `search` | `{ media, title?, originalTitle?, year?, secondary }` | `{ items: 候选[] }` |
 | `get` | `{ media, id, secondary }` | 影片资料 |
 | `probe`（可以不写） | `{}` | `{ hit }` |
+| `lookup`（可以不写） | `{ kind, id }` | `{ id }` |
+| `status`（可以不写） | `{}` | `{ methods: [{ name, coolUntil?, lastError? }] }` |
 
 - 候选至少要有 `providerId` 和 `title`，没有 `providerId` 的会被丢掉。有 `originalTitle`、`aliases`、`year`、`externalIds` 会认得更准。是不是同一部由 FYMS 判断，插件把可能的几部都返回。
 - 影片资料至少要有 `title`。`premiered` 写成 `2024-05-01`，`rating` 是 0 到 10。全部字段见类型文件。
@@ -204,6 +210,8 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - `secondary` 为真时只是给别的源补资料。一次搜索本来就要两三个请求的照常发，只为了补全字段的就省掉。
 - 不用自己缓存搜索结果：FYMS 会记 7 天，没有结果的记 1 天。
 - `probe` 用一部一定有的片子查一次，返回查到了没有。连续很多次没有结果时，FYMS 用它判断是真没有，还是被网站拦了。
+- `lookup` 把 `kind` 这种编号换成自己的编号，换不到时 `id` 返回空。返回的编号会原样传给 `get`。
+- `status` 给有几种请求方式、会分别暂停的源用。只能读 `store`，不能联网。`coolUntil` 是 Unix 毫秒，写到什么时候为止，不要写还剩多久：结果会存 30 秒。
 
 ### 备份存放的地方 `backup.target` 第 1 版
 
@@ -223,6 +231,69 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - `list` 只返回名字以 `fyms-` 开头、`.age` 结尾的文件。`modifiedAt` 是 Unix 毫秒，不知道写 0。
 
 用 `fp dev` 试跑 `put` 和 `open` 时，只显示插件给出的地址，不会真的收发文件。
+
+### 在线源 `source` 第 1 版
+
+```json
+{
+  "type": "source", "api": 1,
+  "options": {
+    "engine": "my-engine", "label": "我的接口", "capabilities": ["live_resolve"],
+    "fields": [{ "key": "endpoints", "label": "站点地址（每行一个）", "type": "lines" }]
+  }
+}
+```
+
+插件提供的是一种引擎，不是一个站点。用户在「在线媒体」里添加站点，类型选这个引擎。
+
+| 选项 | 说明 |
+| --- | --- |
+| `engine` | 引擎编号，存在站点里，发布后不能改。小写字母、数字和短横线，最多 32 个字符。装了两个编号相同的插件时，只有先装的那个生效 |
+| `label` | 名称，最多 20 个字 |
+| `fields` | 站点表单里的项，格式与「设置项」相近，类型只有 `text`、`lines`、`bool`、`select`、`json`。`endpoints` 必须有。`endpoints`、`referer`、`user_agent`、`publish_pages`、`auto_discover_mirrors` 是站点原有的项，其余的是插件自己的，放在 `site.config` 里 |
+| `capabilities` | 站点支持什么，见下表。不写就是都没有 |
+
+| 能力 | 含义 |
+| --- | --- |
+| `live_resolve` | 播放时调用 `resolve` 取地址，结果会存很短一会儿。没有写时，`ref` 就是播放地址，不会调用 `resolve` |
+| `category_search` | 能在一个分类里搜索。没有写时，`keyword` 和 `category` 不会一起给 |
+| `time_filter` | `list` 认 `updatedWithinHours`，只返回最近更新的 |
+| `list_lacks_detail` | 列表里没有简介，要在后台逐部读详情 |
+| `detail_decides_kind` | 列表分不清电影和剧集，以详情为准 |
+| `stable_line_keys` | 线路的 `key` 一直不变，可以按它统计哪条线路好用 |
+| `client_direct` | 播放地址不需要特别的请求头，播放器可以直接访问 |
+| `publish_pages` | 可以填发布页，自动发现新地址。地址能不能用由 `check` 判断 |
+| `incremental_page_cap` | 平时的增量同步只读前几页 |
+| `web_line_detection` | 有的线路返回的是网页，不是视频，要先识别出来 |
+| `patient_catalog` | 站点普遍很慢，打开片目时多等一会儿 |
+| `skip_people_default` | 默认不导入演员，用户可以在站点设置里打开 |
+| `retry_playback` | 取不到播放地址时，重新读一次再试 |
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `check` | `{ site }` | `{ ok }`，这个地址是不是能用的站点。检查新发现的镜像时用 |
+| `categories`（可以不写） | `{ site }` | `{ items: [{ id, name, aggregate?, kind? }] }`。站点配置里写了分类就不会问 |
+| `list` | `{ site, category?, keyword?, page, updatedWithinHours? }` | `{ items, page?, pageCount?, total?, end? }`，`end` 为真表示这是最后一页 |
+| `detail` | `{ site, id }` | `{ state, item, playables }`，`state` 见下 |
+| `resolve` | `{ site, id, episode, lines }` | `{ variants: [{ key, name, url, codec?, headers? }] }`，空数组表示没有可用线路 |
+
+- `site` 是 `{ id, endpoint, referer, userAgent, categories, config }`。`endpoint` 结尾没有斜杠；`config` 是表单里插件自己的那些项。
+- 片目的字段：`externalId`、`name`、`kind`（`movie` 或 `series`）必填，其余可以不给：`year`、`categoryId`、`categoryName`、`poster: { url }`、`summary`、`region`、`remarks`、`upstreamUpdatedAt`、`episodeCount`、`seasonCount`、`actors`、`directors`、`tags`、`code`、`studio`、`releaseDate`、`rating`、`runtimeSeconds`。
+- `playables` 是 `[{ key, name, lines: [{ key, name, codec?, ref? }] }]`。电影的 `key` 写 `movie`，剧集写 `e1` 或 `s2e3`。`ref` 由插件自己解释，取播放地址时原样交回；没有声明 `live_resolve` 时，它就是播放地址。
+- 每次调用只管 `site.endpoint` 这一个地址，换镜像由 FYMS 做。这个地址自动允许访问，不用写进清单，它可以跳转到别的公网域名。
+- `store` 按站点分开，一个站点出问题也只暂停这个站点。
+- `list` 的 `items` 为空表示这个分类到底了，出错时一定要抛错，不能返回空数组。
+
+**站点说「没有」和站点出了问题，一定要分清**，弄错了片目会被标成已下架：
+
+| 情况 | 返回 | FYMS 怎么处理 |
+| --- | --- | --- |
+| 站点明确说没有这部片 | `state: 'missing'` | 隔一天以上、至少 3 次才标为已下架 |
+| 页面是 404 或 410 | 错误 `not_found` | 详情同上；目录翻到第 2 页以后算到底 |
+| 站点没给内容，或有资料没分集 | `state: 'empty'`，有资料时带上 `item` | 保留已有的资料 |
+| 连不上、返回 5xx、内容看不懂、要验证 | 错误 `unavailable` | 换下一个镜像，不暂停站点 |
+
+用 `fp dev` 试跑时，参数里要有站点地址，例如 `source.list {"site":{"endpoint":"https://example.com"},"page":1}`，其余的项会自动填好。
 
 ## 能用的函数
 
@@ -295,6 +366,7 @@ for (const item of page.find('.list > li')) {
 | `url.resolve(base, href)` | 把相对地址补全 |
 | `url.path(url)`、`url.expand(模板, 值)` | 取路径；替换 `{name}` 占位符 |
 | `crypto.md5`、`sha1`、`sha256`、`hmacSha256(key, text)` | 返回小写十六进制 |
+| `crypto.hmac(算法, key, text, 格式)` | 算法是 `sha1`、`sha256` 或 `sha512`，格式是 `hex` 或 `base64`。要接口 1.1 |
 | `crypto.aesDecrypt(data, key, iv, mode)`、`aesEncrypt` | `mode` 是 `cbc` 或 `ecb`，密文是 base64 |
 | `base64.encode`、`base64.decode`、`btoa`、`atob` | 按 UTF-8 处理 |
 | `rule.eval(内容, 表达式)` | 用 FYMS 在线规则的表达式取值 |
@@ -305,5 +377,6 @@ for (const item of page.find('.list > li')) {
 ## 运行时的限制
 
 - 每次调用都从头执行 `main.js`，变量不会留到下一次，要留的放进 `store`。
+- `JSON.parse` 最多 1 万层，再深抛 `SyntaxError`。
 - 内存最多 128 MB。返回的内容最多 8 MB，大的结果分页返回。
 - 1 小时里崩溃 3 次（包括内存超限）会被自动停用。

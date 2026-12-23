@@ -1,0 +1,6 @@
+{
+  "films": [
+    { "id": "1", "title": "示例电影", "year": 2024, "category": "电影", "summary": "一句话简介", "poster": "posters/1.jpg", "updated": "2024-05-01", "files": ["videos/1.mp4"] },
+    { "id": "2", "title": "示例剧", "category": "剧集", "files": ["videos/2-1.mp4", "videos/2-2.mp4"] }
+  ]
+}

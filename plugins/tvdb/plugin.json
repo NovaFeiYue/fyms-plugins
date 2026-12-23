@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "fyms.tvdb",
+  "name": "TVDB",
+  "version": "1.0.0",
+  "description": "从 TheTVDB 取剧集的资料、海报和各季海报",
+  "author": "FYMS",
+  "homepage": "https://thetvdb.com",
+  "runtime": "js",
+  "engines": { "host": ">=1.1" },
+  "provides": [
+    {
+      "type": "metadata",
+      "api": 1,
+      "options": {
+        "stableKey": "tvdb",
+        "label": "TVDB",
+        "kinds": ["series"],
+        "media": ["series"],
+        "lookupKinds": ["imdb", "tmdb"]
+      }
+    }
+  ],
+  "permissions": {
+    "http": [{ "hosts": ["api4.thetvdb.com"], "reason": "登录、搜索剧集和取资料" }],
+    "store": { "maxMb": 1 }
+  },
+  "limits": { "buckets": { "api": { "everyMs": 100, "burst": 20 } } },
+  "settings": [
+    {
+      "key": "api_key", "label": "API 密钥", "type": "secret", "required": true, "maxLength": 200,
+      "help": "在 thetvdb.com 登录后，从 Dashboard 的 API Keys 里创建。"
+    },
+    {
+      "key": "pin", "label": "PIN", "type": "secret", "maxLength": 100,
+      "help": "只有需要订阅者 PIN 的密钥才要填。"
+    }
+  ],
+  "dataVersion": 1
+}

@@ -12,6 +12,7 @@ declare namespace Fyms {
     metadata?: Metadata
     danmaku?: Danmaku
     'backup.target'?: BackupTarget
+    source?: Source
   }
 
   // ---- 返回值和错误 ----
@@ -40,6 +41,8 @@ declare namespace Fyms {
     message: string
     /** 只在 rate_limited 时有用：多少毫秒之后再来。 */
     retryAfterMs?: number
+    /** 这次没有真的去问对方，例如自己限速的额度用完了。不算失败，也不会因此暂停。要接口 1.1。 */
+    notAsked?: boolean
   }
 
   /** not_found 表示对方明确说没有，会被记住一段时间；出了错绝不能用它，要用 unavailable。 */
@@ -59,8 +62,8 @@ declare namespace Fyms {
     instanceId: string
     /** 最迟什么时候返回，Unix 毫秒。 */
     deadlineMs: number
-    /** interactive：用户在等；background：后台任务；probe：测试连接。 */
-    purpose: 'interactive' | 'background' | 'probe'
+    /** interactive：用户在等；background：后台任务；probe：测试连接；inspect：只读自己记的状态，这时不能联网。 */
+    purpose: 'interactive' | 'background' | 'probe' | 'inspect'
     attempt: number
     account?: { id: string; scope: 'site' | 'user' }
     subject?: string
@@ -81,6 +84,24 @@ declare namespace Fyms {
     get(q: MetadataGet, ctx: CallContext): Returns<MetadataDetails>
     /** 连续很多次没有结果时，用一部一定有的片子确认源是不是正常。 */
     probe?(q: {}, ctx: CallContext): Returns<{ hit: boolean }>
+    /** 用别的网站的编号换成自己的。清单里写了 lookupKinds 才会调用。换不到时 id 返回空。 */
+    lookup?(q: MetadataLookup, ctx: CallContext): Returns<{ id: string }>
+    /** 说明各种请求方式现在能不能用，显示在刮削看板上。清单里写了 status 才会调用。只能读 store，不能联网。 */
+    status?(q: {}, ctx: CallContext): Returns<{ methods: MetadataMethod[] }>
+  }
+
+  interface MetadataLookup {
+    /** 编号的种类，例如 tmdb、imdb。 */
+    kind: string
+    id: string
+  }
+
+  interface MetadataMethod {
+    name: string
+    /** 停到什么时候，Unix 毫秒。不写表示现在能用。不要返回剩余的时间：结果会存 30 秒。 */
+    coolUntil?: number
+    /** 上次为什么停。 */
+    lastError?: string
   }
 
   interface MetadataSearch {
@@ -242,6 +263,109 @@ declare namespace Fyms {
     headers?: Record<string, string>
   }
 
+  // ---- 在线源 source ----
+
+  /** 一种引擎，可以服务很多站点。每次调用只管 site.endpoint 这一个地址，换镜像由 FYMS 做。 */
+  interface Source {
+    /** 这个地址是不是能用的站点。检查新发现的镜像时用。 */
+    check(q: { site: SourceSite }, ctx: CallContext): Returns<{ ok: boolean }>
+    /** 站点配置里写了分类就不会问。 */
+    categories?(q: { site: SourceSite }, ctx: CallContext): Returns<{ items: SourceCategory[] }>
+    list(q: { site: SourceSite; category?: string; keyword?: string; page: number; updatedWithinHours?: number }, ctx: CallContext): Returns<SourceList>
+    detail(q: { site: SourceSite; id: string }, ctx: CallContext): Returns<SourceDetail>
+    /** 取一集的播放地址。空数组表示没有可用的线路。 */
+    resolve(q: { site: SourceSite; id: string; episode: string; lines: SourceLine[] }, ctx: CallContext): Returns<{ variants: SourceVariant[] }>
+  }
+
+  interface SourceSite {
+    id: string
+    /** 结尾没有斜杠。 */
+    endpoint: string
+    referer: string
+    userAgent: string
+    categories: SourceCategory[]
+    /** 站点表单里插件自己的那些项。 */
+    config: Record<string, any>
+  }
+
+  interface SourceCategory {
+    id: string
+    name: string
+    /** 「全部」这样的分类，等于不分类。 */
+    aggregate?: boolean
+    /** 不写是普通分类。 */
+    kind?: 'topic' | 'collection' | 'creator'
+  }
+
+  interface SourceList {
+    /** 必须有。空数组表示这个分类到底了，出错时不能用它。 */
+    items: SourceTitle[]
+    page?: number
+    /** 不知道就不写。 */
+    pageCount?: number
+    total?: number
+    /** 这一页就是最后一页。 */
+    end?: boolean
+  }
+
+  interface SourceTitle {
+    externalId: string
+    name: string
+    kind: 'movie' | 'series'
+    year?: number
+    categoryId?: string
+    categoryName?: string
+    poster?: { url: string }
+    summary?: string
+    region?: string
+    remarks?: string
+    /** 2024-05-01 或 2024-05-01T08:00:00Z。 */
+    upstreamUpdatedAt?: string
+    episodeCount?: number
+    seasonCount?: number
+    actors?: string[]
+    directors?: string[]
+    tags?: string[]
+    code?: string
+    studio?: string
+    releaseDate?: string
+    rating?: number
+    runtimeSeconds?: number
+    /** 只在 list 里有用：列表已经带着分集时写上，同步就不用再逐部读详情。 */
+    playables?: SourcePlayable[]
+  }
+
+  interface SourceDetail {
+    /** missing：站点明确说没有这部片，多次之后会标成已下架；empty：没给内容，保留已有的资料。 */
+    state: 'ok' | 'missing' | 'empty'
+    item?: SourceTitle
+    playables?: SourcePlayable[]
+  }
+
+  interface SourcePlayable {
+    /** 电影写 movie，剧集写 e1 或 s2e3。 */
+    key: string
+    name: string
+    lines: SourceLine[]
+  }
+
+  interface SourceLine {
+    key: string
+    name: string
+    codec?: string
+    /** 插件自己用的内容，取播放地址时原样交回。没有声明 live_resolve 时，它就是播放地址。 */
+    ref?: string
+  }
+
+  interface SourceVariant {
+    key: string
+    name: string
+    url: string
+    codec?: string
+    /** 播放时要带的请求头。 */
+    headers?: Record<string, string>
+  }
+
   // ---- 宿主函数 ----
 
   interface FetchOptions {
@@ -318,6 +442,8 @@ declare namespace Fyms {
     sha1(text: string): string
     sha256(text: string): string
     hmacSha256(key: string, text: string): string
+    /** 要接口 1.1。 */
+    hmac(algorithm: 'sha1' | 'sha256' | 'sha512', key: string, text: string, output: 'hex' | 'base64'): string
     /** data 是 base64。key 是 16、24 或 32 个字节的文字。 */
     aesDecrypt(data: string, key: string, iv: string, mode: 'cbc' | 'ecb'): string
     /** 返回 base64。 */
