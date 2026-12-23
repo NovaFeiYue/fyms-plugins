@@ -11,16 +11,18 @@
 先定义一个短命令，后面都用它：
 
 ```bash
-fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:latest plugin "$@"; }
+fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-21228bd plugin "$@"; }
 ```
 
 Windows 的 PowerShell 写成：
 
 ```powershell
-function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:latest plugin @args }
+function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-21228bd plugin @args }
 ```
 
-运行 `fp help`，看到「用法：fyms plugin」就是装对了。报错或没有反应，说明这个镜像还没有带 `plugin` 命令：1.9.0 和更早的版本都没有。这时把 `latest` 换成本仓库 `.github/config.sh` 里写的标签。
+运行 `fp help`，看到「用法：fyms plugin」就是装对了。
+
+这里写的是固定的标签，因为正式版（1.9.0 和更早的）还没有 `plugin` 命令。本仓库自动检查用的也是它，写在 `.github/config.sh` 里。
 
 ## 1. 复制模板
 
