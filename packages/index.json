@@ -39,6 +39,60 @@
       ]
     },
     {
+      "id": "fyms.drama",
+      "name": "短剧接口",
+      "description": "读取提供短剧 JSON 接口的站点：目录、搜索、分集和播放地址",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "host": ">=1.1",
+          "size": 12759,
+          "urls": [
+            "fyms.drama-1.0.0.fyp"
+          ],
+          "sha256": "2b32b98b54c0366b7a78060381618dd290e917a424816fe7e18481f9c9bfd554",
+          "changelog": "- 从 FYMS 里分出来，做成插件。站点设置、片目、收藏和进度都不变。"
+        }
+      ]
+    },
+    {
+      "id": "fyms.fanart",
+      "name": "Fanart",
+      "description": "从 Fanart.tv 补充海报、背景图和各季海报",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "host": ">=1.1",
+          "size": 5953,
+          "urls": [
+            "fyms.fanart-1.0.0.fyp"
+          ],
+          "sha256": "4c4514a4cc327223bf8bc26745fd4a27726687c4fc342c538017cb4d9259ec83",
+          "changelog": "- 第一版。原来是 FYMS 内置的功能，填过密钥的会自动安装，密钥和代理自动从刮削配置搬过来。\n- 「测试连接」会真的用密钥取一次，能发现密钥填错。\n- 刮削配置里原来的设置留 30 天，供退回旧镜像时用。从自动搬过来那天算起，满 30 天后主节点下次启动时删除，删了不能恢复，之后退回旧镜像用的是默认设置。插件没装好、设置或密钥读不出来时先不删。"
+        }
+      ]
+    },
+    {
+      "id": "fyms.tvdb",
+      "name": "TVDB",
+      "description": "从 TheTVDB 取剧集的资料、海报和各季海报",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "host": ">=1.1",
+          "size": 9526,
+          "urls": [
+            "fyms.tvdb-1.0.0.fyp"
+          ],
+          "sha256": "de7d99b3839fbd543b2ac71333e8f61b87be54eddea2c3f71bcb9cb6ed3645f1",
+          "changelog": "- 第一版。原来是 FYMS 内置的功能，填过密钥的会自动安装，密钥、PIN 和代理自动从刮削配置搬过来。\n- 「测试连接」会真的登录一次，能发现密钥填错。\n- 刮削配置里原来的设置留 30 天，供退回旧镜像时用。从自动搬过来那天算起，满 30 天后主节点下次启动时删除，删了不能恢复，之后退回旧镜像用的是默认设置。插件没装好、设置或密钥读不出来时先不删。"
+        }
+      ]
+    },
+    {
       "id": "fyms.webdav",
       "name": "WebDAV",
       "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
