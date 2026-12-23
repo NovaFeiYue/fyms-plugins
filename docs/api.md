@@ -1,0 +1,309 @@
+# 接口参考
+
+类型文件 [index.d.ts](../sdk/index.d.ts) 列出了全部字段，编辑器会读它。这里写各项的含义和限制。
+
+现在的接口版本是 1.0，扩展点都是试验状态，字段还可能改。
+
+## 安装包
+
+`.fyp` 是 zip 文件，用 `fp pack` 生成。`fp` 是[十分钟写一个插件](./quickstart.md)里定义的短命令。
+
+| 文件 | 说明 |
+| --- | --- |
+| `plugin.json` | 清单，必须有 |
+| `main.js` | 代码，必须有。UTF-8 编码的普通脚本，不能用 `import` 和 `export` |
+| `README.md` | 插件页「说明」里显示，写给用户看 |
+| `CHANGELOG.md` | 更新记录，每个版本一段，标题里写版本号，新的在前 |
+| `icon.png` | 图标，256 KB 以内 |
+
+安装包不超过 5 MB。
+
+## 清单
+
+```json
+{
+  "schema": 1,
+  "id": "zhangsan.danmaku",
+  "name": "我的弹幕",
+  "version": "1.0.0",
+  "description": "一句话说明",
+  "author": "张三",
+  "homepage": "https://example.com",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "instances": "multiple",
+  "provides": [{ "type": "danmaku", "api": 1, "options": {} }],
+  "permissions": { "http": [{ "hosts": ["api.example.com"], "reason": "取弹幕" }], "store": { "maxMb": 20 } },
+  "limits": { "memoryMb": 128, "buckets": { "default": { "everyMs": 500, "burst": 4 } } },
+  "settings": [],
+  "dataVersion": 1
+}
+```
+
+必须有的是 `schema`、`id`、`name`、`version`、`runtime`、`engines`、`provides`，其他可以不写。写错名字的字段会被忽略，`fp check` 会提醒。
+
+| 字段 | 说明 |
+| --- | --- |
+| `schema` | 固定写 1 |
+| `runtime` | 固定写 `js` |
+| `name`、`description`、`author`、`homepage` | 显示给用户看。名称最多 40 个字，说明最多 200 个字 |
+| `id` | 小写字母、数字、短横线，用点分成 2 到 4 段，最多 64 个字符。发布后不能改 |
+| `version` | 「数字.数字.数字」，例如 `1.10.0` |
+| `engines.host` | 需要的接口版本，写成 `>=1.0`。FYMS 不够新时不能装，会提示用户更新 |
+| `instances` | `multiple` 时用户可以配多份，例如两个账号。不写是 `single` |
+| `provides` | 接哪些扩展点，每个只能写一次。见下面「扩展点」 |
+| `permissions` | 见[权限说明](./permissions.md) |
+| `limits.memoryMb` | 最多用多少内存，64 到 128，默认 128 |
+| `limits.buckets` | 限速桶。`everyMs` 是平均隔多久一次，`burst` 是能连着用几次。名为 `default` 的桶对没有指定桶的请求生效 |
+| `dataVersion` | 存在 `store` 里的数据的版本，格式变了就加 1，并写 `migrate` 方法 |
+
+## 设置项
+
+`settings` 里每一项会显示成一个输入框，值在代码里用 `config.<key>` 读。
+
+| 字段 | 说明 |
+| --- | --- |
+| `key` | 小写字母开头，只用小写字母、数字、下划线，最多 40 个字符。发布后含义不要变，要变就换一个新的 |
+| `label`、`help`、`placeholder` | 名称、说明、输入框里的示例 |
+| `type` | 见下表 |
+| `required` | 必填。没填时插件是「待设置」，不会被调用 |
+| `default` | 默认值，`secret` 不能有 |
+| `advanced` | 收进「高级设置」 |
+| `options` | `select` 的选项：`[{ "value": "a", "label": "选项甲" }]` |
+| `min`、`max`、`maxLength` | 数字的范围、文字的长度。不写 `maxLength` 时最多 4000 字 |
+| `showWhen` | 只在另一项等于某个值时显示：`{ "key": "source", "equals": "server" }` |
+
+| 类型 | 得到的值 |
+| --- | --- |
+| `text` | 文字 |
+| `secret` | 文字，加密保存，不会显示原文 |
+| `url` | `http` 或 `https` 地址，这个地址自动允许访问 |
+| `lines` | 文字的数组，每行一个 |
+| `select` | 选中的 `value` |
+| `bool` | 真假，不填是假 |
+| `number` | 数字 |
+| `duration` | 秒数 |
+| `size` | 字节数 |
+| `json` | 任意 JSON |
+
+没填又没有默认值的项，`config` 里没有这个键。
+
+## 方法怎么写
+
+```js
+definePlugin({
+  danmaku: { search(q, ctx) { /* …… */ } },
+  test(q, ctx) { /* …… */ },
+})
+```
+
+第一个参数是这次调用的内容，第二个是 `ctx`：
+
+| 字段 | 说明 |
+| --- | --- |
+| `purpose` | `interactive` 用户在等，`background` 后台任务，`probe` 测试连接 |
+| `deadlineMs` | 最迟什么时候返回，Unix 毫秒。到时间没有返回就中止 |
+| `attempt` | 第几次尝试 |
+| `instanceId`、`callId` | 哪一份配置、哪一次调用 |
+
+返回值是下面两种之一，可以用 `async` 函数：
+
+```js
+return { ok: true, data: 内容 }
+return { ok: false, error: { code: 'not_found', message: '给用户看的说明' } }
+```
+
+也可以抛出带 `code` 的错误，效果和返回失败一样：
+
+```js
+throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
+```
+
+成功时还可以带：
+
+| 字段 | 说明 |
+| --- | --- |
+| `cache` | `{ store, maxAgeSec }`，内容能存多久。`store` 是 `none`、`memory` 或 `disk`。现在只有弹幕的 `fetch` 会用到，只有 `disk` 会保存，最长 30 天；不写时存 7 天，新片存 6 小时 |
+| `degraded` | 为真表示只用后备方式得到，稍后值得再试 |
+| `warnings` | 提醒的文字，数组 |
+
+## 错误代码
+
+| 代码 | 什么时候用 |
+| --- | --- |
+| `not_found` | 对方明确说没有。**会被记住一段时间，出错时绝不能用** |
+| `rate_limited` | 请求太频繁。写上 `retryAfterMs`，这份配置会停到那时候；不写停 1 分钟 |
+| `auth_required` | 没有密钥，或密钥不对 |
+| `auth_expired` | 登录过期 |
+| `forbidden` | 对方拒绝，或没有权限 |
+| `region_blocked` | 所在地区不能用 |
+| `unavailable` | 暂时不行：网站打不开、返回 5xx、内容看不懂 |
+| `invalid_config` | 设置填错了 |
+| `unsupported` | 不支持这种请求 |
+| `internal` | 插件自己的错误。没有 `code` 的错误都算这个 |
+
+`message` 直接显示给用户，写清楚怎么回事、该怎么办，不要写英文术语，也不要带密钥。
+
+连续 5 次 `unavailable` 或 `internal` 会让这份配置暂停，从 1 分钟起，最长 30 分钟。用户改了设置或测试成功后恢复。
+
+## 顶层的方法
+
+- `test(q, ctx)`：用户点「测试连接」时调用，20 秒内返回。成功时 `data` 是 `{ message: '连接正常' }`。请实际请求一次，密钥不对要能测出来。
+- `migrate(q, ctx)`：`dataVersion` 变大后，升级时用新版本的代码给每份配置各调一次，`q` 是 `{ from, to }`。用 `store` 读旧数据、写新数据。失败时不升级，旧数据不变。
+
+## 扩展点
+
+### 弹幕 `danmaku` 第 1 版
+
+`options` 写 `{}`。播放时，匹配加上取弹幕总共最多 40 秒。5 秒内没取完，播放器先放片子，取完再显示，所以越快越好。用户手动搜索时，每次调用最多 10 秒。
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `match` | `{ title, originalTitle?, year?, season?, episode?, durationMs?, fileName?, externalIds? }` | `{ items: 分集[] }` |
+| `search` | `{ keyword, cursor? }` | `{ items: 作品[], next? }` |
+| `episodes` | `{ workId, cursor? }` | `{ items: 分集[], next? }` |
+| `fetch` | `{ episodeId }` | `{ comments: 弹幕[] }` |
+
+- 作品：`{ id, title, type?, year?, episodeCount? }`。
+- 分集：`{ id, workId, workTitle, title, season?, number? }`。`number` 是正片的集号，番外和特别篇不写。
+- 弹幕：`{ timeMs, mode?, color, text }`。`mode` 是 `scroll`、`top` 或 `bottom`，不写是滚动。`color` 是整数，白色是 16777215。
+- `match` 只返回确定的那一集，拿不准就返回空列表，让用户手动选。电影没有 `season` 和 `episode`。`externalIds` 例如 `{ tmdb: '843' }`。
+- `id` 会被存起来以后再用，不要用会变的编号。
+- 有下一页时返回 `next`，它会原样出现在下一次的 `cursor` 里。
+
+### 刮削源 `metadata` 第 1 版
+
+```json
+{
+  "type": "metadata", "api": 1,
+  "options": { "stableKey": "my_source", "label": "我的源", "kinds": ["movie", "series", "anime"], "media": ["movie", "series"] }
+}
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `stableKey` | 源的编号，小写字母开头，2 到 32 个字符。会写进影片的资料里，发布后不能改 |
+| `label` | 源的名称，最多 20 个字，必须有 |
+| `media` | 能回答哪种条目：`movie` 电影，`series` 剧集。必须有。调用时的 `media` 只会是这里写了的 |
+| `kinds` | 默认用在哪类片子上：`movie` 所有电影，包括动画电影；`anime` 动画剧集，看媒体库、目录和文件名里有没有「动画」「动漫」「番剧」等字样；`series` 其他剧集。必须有 |
+| `searchIgnoresYear` | 搜索结果和年份无关的条目，例如 `["series"]`。写了以后，FYMS 不会只因为年份不同再问一次。`year` 照样会传 |
+| `tmdbBridge` | 认出来之后，用哪个片名去 TMDB 再对一次，对上了以 TMDB 为主：`none`、`title`、`originalTitle`。不写是 `none`。`externalIds` 里已经能给出 `tmdb` 的不用写，FYMS 会直接用那个编号去 TMDB 补资料 |
+
+有人在等时每次调用最多 20 秒，后台刮削时最多 40 秒，包括限速排队的时间。
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `search` | `{ media, title?, originalTitle?, year?, secondary }` | `{ items: 候选[] }` |
+| `get` | `{ media, id, secondary }` | 影片资料 |
+| `probe`（可以不写） | `{}` | `{ hit }` |
+
+- 候选至少要有 `providerId` 和 `title`，没有 `providerId` 的会被丢掉。有 `originalTitle`、`aliases`、`year`、`externalIds` 会认得更准。是不是同一部由 FYMS 判断，插件把可能的几部都返回。
+- 影片资料至少要有 `title`。`premiered` 写成 `2024-05-01`，`rating` 是 0 到 10。全部字段见类型文件。
+- 编号和年份的类型要对：`providerId` 是文字，`year` 是整数。类型不对时整次返回都读不了，会当成出错。
+- `externalIds` 会用到的键有 `tmdb`、`imdb`、`tvdb`，还有别的刮削源的 `stableKey`。值都是文字。`tmdb` 只写数字，电影还是剧集按这次的 `media` 理解。
+- `secondary` 为真时只是给别的源补资料。一次搜索本来就要两三个请求的照常发，只为了补全字段的就省掉。
+- 不用自己缓存搜索结果：FYMS 会记 7 天，没有结果的记 1 天。
+- `probe` 用一部一定有的片子查一次，返回查到了没有。连续很多次没有结果时，FYMS 用它判断是真没有，还是被网站拦了。
+
+### 备份存放的地方 `backup.target` 第 1 版
+
+`options` 写 `{}`。方法写在带引号的 `'backup.target'` 下面。文件内容事先已经加密，由 FYMS 直接收发，不经过插件。
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `put` | `{ name, size }` | `{ request, uploadId }` |
+| `putDone` | `{ uploadId, name, status, headers }` | `{ remoteId }` |
+| `list` | `{ cursor? }` | `{ items: [{ remoteId, name, size, modifiedAt }], next? }` |
+| `open` | `{ remoteId }` | `{ request }` |
+| `remove` | `{ remoteId }` | `null` |
+
+- `request` 是 `{ method?, url, headers? }`。不写 `method` 时，上传是 PUT，下载是 GET。地址同样要在允许访问的网站里，上传不跟随跳转。
+- `putDone` 的 `status` 是对方返回的状态码，0 表示没有传完。这时清理传了一半的文件，再返回错误。
+- 不能留下看起来完整的半份文件：先传成临时名字，`putDone` 里核对大小，再改成正式的名字。
+- `list` 只返回名字以 `fyms-` 开头、`.age` 结尾的文件。`modifiedAt` 是 Unix 毫秒，不知道写 0。
+
+用 `fp dev` 试跑 `put` 和 `open` 时，只显示插件给出的地址，不会真的收发文件。
+
+## 能用的函数
+
+### `http.fetch(url, options?)`
+
+```js
+const response = http.fetch('https://api.example.com/items', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ page: 1 }),
+  bucket: 'api',
+  timeoutMs: 10000,
+})
+```
+
+直接返回 `{ status, url, headers, headers_all, cookies, body }`，不用 `await`。
+
+- 4xx 和 5xx 不抛错，要自己看 `status`。连不上、超时、没有许可会抛错。
+- 正文最多发 1 MB、收 8 MB。一次调用最多 200 个请求。单个请求默认 30 秒。
+- 不能设置 `Host`、`Content-Length`、`Transfer-Encoding`、`Connection`，设了会抛错。`Accept-Encoding` 会被忽略，内容总是解压好的。
+- 默认的 `User-Agent` 是一个普通的浏览器。网站要求写明自己是谁时，在 `headers` 里设 `User-Agent`。
+- 返回的 `headers` 的名字是标准写法，例如 `response.headers['Content-Type']`。
+- 取图片等二进制内容时写 `encoding: 'base64'`。
+- `bucket` 指定用哪个限速桶，默认排队等。写 `wait: false` 时轮不到就抛 `rate_limited`。
+
+抛出的错误有 `code`、`message`，多数还有 `reason`：
+
+| `reason` | 含义 |
+| --- | --- |
+| `host_not_allowed` | 清单里没有这个网站 |
+| `lan_blocked` | 是内网地址，用户没有允许访问内网 |
+| `rate_limited` | 限速桶满了，`retryAfterMs` 是要等多久 |
+| `dns_failed`、`connect_failed`、`timeout` | 找不到域名、连不上、超时 |
+| `too_large` | 内容太大 |
+| `too_many` | 这次调用的请求太多了 |
+| `invalid_request` | 地址不对、桶名没有声明、设置了不允许的请求头 |
+
+多数时候不用处理，让它抛出去就行：说明已经写好了，用户看得懂。
+
+### `store`
+
+```js
+store.set('works', list, 3600) // 存 1 小时，不写第三个参数就不过期
+const list = store.get('works') // 没有或过期时是 null
+store.delete('works')
+```
+
+每份配置各有一份。值是能转成 JSON 的内容，单个最多 1 MB；键最多 256 个字节。空间满了会抛错。
+
+### `html`
+
+```js
+const page = html.parse(response.body)
+for (const item of page.find('.list > li')) {
+  const link = item.first('a')           // 没有时是 null
+  log(link.text(), link.attr('href'))    // 没有这个属性时是 null
+}
+```
+
+选择器是 CSS 写法。节点还有 `html()`，返回这个节点的 HTML。只取一个值时可以用 `html.text(文本, 选择器)`、`html.attr(文本, 选择器, 属性)`、`html.select(文本, 选择器)`，但每次都会重新解析，处理列表时用 `parse`。
+
+没有 XML 解析。简单的 XML 可以直接用 `html.parse`，但自己闭合的标签（`<a/>`）要先写成 `<a></a>`。
+
+### 其他
+
+| 函数 | 说明 |
+| --- | --- |
+| `log(...)` | 写进插件日志。一次调用最多 200 行，每行最多 4 KB |
+| `url.queryEscape(text)` | 编码查询参数里的值 |
+| `url.resolve(base, href)` | 把相对地址补全 |
+| `url.path(url)`、`url.expand(模板, 值)` | 取路径；替换 `{name}` 占位符 |
+| `crypto.md5`、`sha1`、`sha256`、`hmacSha256(key, text)` | 返回小写十六进制 |
+| `crypto.aesDecrypt(data, key, iv, mode)`、`aesEncrypt` | `mode` 是 `cbc` 或 `ecb`，密文是 base64 |
+| `base64.encode`、`base64.decode`、`btoa`、`atob` | 按 UTF-8 处理 |
+| `rule.eval(内容, 表达式)` | 用 FYMS 在线规则的表达式取值 |
+| `decoders.vplayer(脚本, 网页地址)` | 从网页脚本里取出 vplayer 播放器的视频地址 |
+
+`JSON`、`Date`、`RegExp`、`Map`、`Promise` 等 JavaScript 自带的都能用。没有 `fetch`、`URL`、`setTimeout`、`require`、`process`。
+
+## 运行时的限制
+
+- 每次调用都从头执行 `main.js`，变量不会留到下一次，要留的放进 `store`。
+- 内存最多 128 MB。返回的内容最多 8 MB，大的结果分页返回。
+- 1 小时里崩溃 3 次（包括内存超限）会被自动停用。

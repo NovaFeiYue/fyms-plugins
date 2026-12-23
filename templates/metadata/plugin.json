@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "example.metadata",
+  "name": "刮削源模板",
+  "version": "1.0.0",
+  "description": "从你自己的片单文件里取影片资料",
+  "author": "你的名字",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "provides": [
+    {
+      "type": "metadata", "api": 1,
+      "options": { "stableKey": "example_list", "label": "我的片单", "kinds": ["movie", "series"], "media": ["movie", "series"] }
+    }
+  ],
+  "permissions": {},
+  "limits": { "buckets": { "default": { "everyMs": 500, "burst": 2 } } },
+  "settings": [
+    {
+      "key": "catalog", "label": "片单地址", "type": "url", "required": true,
+      "placeholder": "https://files.example.com/films/catalog.json",
+      "help": "列出影片资料的 JSON 文件，格式见插件说明。"
+    }
+  ],
+  "dataVersion": 1
+}

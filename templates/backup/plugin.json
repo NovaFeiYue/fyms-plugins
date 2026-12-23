@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "example.backup",
+  "name": "备份模板",
+  "version": "1.0.0",
+  "description": "把 FYMS 的加密备份存到你自己的文件服务",
+  "author": "你的名字",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "instances": "multiple",
+  "provides": [{ "type": "backup.target", "api": 1, "options": {} }],
+  "permissions": {},
+  "settings": [
+    { "key": "server", "label": "服务地址", "type": "url", "required": true, "placeholder": "https://files.example.com/backup/" },
+    { "key": "token", "label": "访问令牌", "type": "secret", "help": "服务不要求令牌时留空。" }
+  ],
+  "dataVersion": 1
+}

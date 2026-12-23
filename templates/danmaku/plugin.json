@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "example.danmaku",
+  "name": "弹幕模板",
+  "version": "1.0.0",
+  "description": "从你放在网上的目录文件里找弹幕",
+  "author": "你的名字",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "instances": "multiple",
+  "provides": [{ "type": "danmaku", "api": 1, "options": {} }],
+  "permissions": {},
+  "limits": { "buckets": { "default": { "everyMs": 200, "burst": 5 } } },
+  "settings": [
+    {
+      "key": "catalog", "label": "目录文件地址", "type": "url", "required": true,
+      "placeholder": "https://files.example.com/danmaku/catalog.json",
+      "help": "列出有哪些作品和分集的 JSON 文件，格式见插件说明。"
+    }
+  ],
+  "dataVersion": 1
+}

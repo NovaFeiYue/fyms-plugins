@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "checkJs": true, "noEmit": true, "target": "ES2022", "lib": ["ES2022"], "types": [], "moduleDetection": "legacy" },
+  "include": ["*/main.js", "../sdk/index.d.ts"]
+}

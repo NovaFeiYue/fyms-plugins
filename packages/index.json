@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "name": "FYMS 官方插件",
+  "plugins": [
+    {
+      "id": "fyms.bangumi",
+      "name": "番组计划",
+      "description": "从番组计划（Bangumi）取动画的中文名、简介、评分和海报",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "host": ">=1.0",
+          "size": 8299,
+          "urls": [
+            "fyms.bangumi-1.0.1.fyp"
+          ],
+          "sha256": "b10be3c63d5a7a6efe40050988a94c68699ce4c8d558aa7fd054abff0ab97ad6",
+          "changelog": "- 默认的 User-Agent 换成公开的插件仓库地址。自己填过的不变。"
+        }
+      ]
+    },
+    {
+      "id": "fyms.dandanplay",
+      "name": "弹幕（兼容弹弹play）",
+      "description": "自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.2",
+          "host": ">=1.0",
+          "size": 25705,
+          "urls": [
+            "fyms.dandanplay-1.0.2.fyp"
+          ],
+          "sha256": "fde6b29345c046575518a9c1cf86c918d014ec7978a68cf328f1fa26db1c2f57",
+          "changelog": "- 显示名改成「弹幕（兼容弹弹play）」，免得以为只能用弹弹play 官方的弹幕。功能没有变化，设置和手动选过的弹幕都保留。"
+        }
+      ]
+    },
+    {
+      "id": "fyms.webdav",
+      "name": "WebDAV",
+      "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "host": ">=1.0",
+          "size": 12024,
+          "urls": [
+            "fyms.webdav-1.0.0.fyp"
+          ],
+          "sha256": "9cd448938c1dfe514445aeccd7cf7d3ce84f776b44a47f38b04278750a978493",
+          "changelog": "- 第一版：上传、列出、取回和删除备份。"
+        }
+      ]
+    }
+  ]
+}
