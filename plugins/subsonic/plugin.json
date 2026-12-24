@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "fyms.subsonic",
+  "name": "Navidrome（Subsonic）",
+  "version": "1.0.0",
+  "description": "把 Navidrome、Gonic、Airsonic 等支持 Subsonic 接口的音乐服务器接进 FYMS 的「音乐」",
+  "author": "FYMS",
+  "homepage": "https://opensubsonic.netlify.app",
+  "runtime": "js",
+  "engines": { "host": ">=1.3" },
+  "instances": "multiple",
+  "provides": [
+    {
+      "type": "music", "api": 1,
+      "options": {
+        "stableKey": "subsonic",
+        "perInstance": true,
+        "label": "音乐服务器",
+        "types": ["track", "album", "artist", "playlist"],
+        "search": ["track", "album", "artist", "playlist"],
+        "browse": [
+          { "node": "home", "label": "推荐" },
+          { "node": "playlists", "label": "歌单" },
+          { "node": "artists", "label": "歌手" },
+          { "node": "albums", "label": "专辑" },
+          { "node": "tracks", "label": "歌曲" }
+        ],
+        "lyrics": { "timing": ["none", "line", "word"], "roles": ["original", "translation", "romanization"] },
+        "maxCache": { "audioDays": 30, "imageDays": 90, "lyricsDays": 30, "catalogHours": 6 }
+      }
+    }
+  ],
+  "permissions": { "store": { "maxMb": 1 } },
+  "limits": { "buckets": { "default": { "everyMs": 50, "burst": 20 } } },
+  "settings": [
+    {
+      "key": "url", "label": "服务器地址", "type": "url", "required": true,
+      "placeholder": "http://192.168.1.10:4533",
+      "help": "平时在浏览器里打开它的那个地址。家里的内网地址，要在「权限」里打开「允许访问内网」。"
+    },
+    {
+      "key": "auth", "label": "登录方式", "type": "select", "default": "password",
+      "options": [{ "value": "password", "label": "用户名和密码" }, { "value": "apikey", "label": "API 密钥" }]
+    },
+    { "key": "username", "label": "用户名", "type": "text", "maxLength": 200, "showWhen": { "key": "auth", "equals": "password" } },
+    { "key": "password", "label": "密码", "type": "secret", "maxLength": 500, "showWhen": { "key": "auth", "equals": "password" } },
+    {
+      "key": "api_key", "label": "API 密钥", "type": "secret", "maxLength": 1500, "showWhen": { "key": "auth", "equals": "apikey" },
+      "help": "服务器支持 API 密钥时才能用。Navidrome 在它的设置里按播放器（Players）生成。"
+    },
+    {
+      "key": "transcode", "label": "要较低音质时", "type": "select", "default": "mp3", "advanced": true,
+      "options": [
+        { "value": "mp3", "label": "让服务器转成 MP3" },
+        { "value": "opus", "label": "让服务器转成 Opus（更省流量）" },
+        { "value": "none", "label": "只要原文件，由 FYMS 转" }
+      ],
+      "help": "服务器离 FYMS 远、网速慢时，让服务器转更快出声。放不出来时选「只要原文件」。"
+    }
+  ],
+  "dataVersion": 1
+}

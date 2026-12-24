@@ -19,6 +19,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | Fanart | 从 Fanart.tv 补充海报、背景图和各季海报，要自己的 API 密钥 |
 | 短剧接口 | 让「在线媒体」能读取提供短剧 JSON 接口的站点，站点自己添加 |
 | WebDAV | 把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS |
+| Navidrome（Subsonic） | 把自己的 Navidrome、Gonic、Airsonic 等音乐服务器接进「音乐」。FYMS 要用 2026-12-24 17:30（UTC）以后的 nightly 镜像 |
 
 ## 写插件
 

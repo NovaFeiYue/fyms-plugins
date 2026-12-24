@@ -386,9 +386,14 @@ declare namespace Fyms {
     children?(q: MusicChildrenArgs, ctx: CallContext): Returns<MusicPage>
     /** 没有权限不算出错：返回空的 variants，写上 denied。 */
     resolve?(q: MusicResolveArgs, ctx: CallContext): Returns<MusicResolved>
+    /**
+     * 下载一张封面之前调用，换成真正能取的地址。取图要带登录信息的写它，cover.url 里就只放不带登录信息的地址。
+     * 返回的内容只用这一次，不会存。要接口 1.3。
+     */
+    image?(q: { url: string }, ctx: CallContext): Returns<{ url: string; headers?: Record<string, string> }>
     browse?(q: MusicBrowseArgs, ctx: CallContext): Returns<MusicBrowsePage>
     lyrics?(q: MusicItemArgs, ctx: CallContext): Returns<MusicLyrics>
-    /** 一次最多 10 首，results 与 items 一一对应。像的都返回，是不是同一首由 FYMS 判断。 */
+    /** 一次最多 10 首，results 与 items 一一对应。像的都返回，是不是同一首由 FYMS 判断。清单写了 fillOnly 时必须有。 */
     match?(q: { items: MusicWanted[] }, ctx: CallContext): Returns<{ results: { items: MusicEntity[] }[] }>
     /** 认不出来时 data 是 null。 */
     parseLink?(q: { url: string; cursor?: string }, ctx: CallContext): Returns<MusicLink | null>
@@ -671,6 +676,8 @@ declare namespace Fyms {
     tracks: MusicWanted[]
     next?: string
     total?: number
+    /** 要告诉用户的话，直接显示，写在第一页。例如「只能读到前 100 首」。要接口 1.3。 */
+    note?: string
   }
 
   interface MusicTarget {

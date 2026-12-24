@@ -2,7 +2,7 @@
 
 类型文件 [index.d.ts](../sdk/index.d.ts) 列出了全部字段，编辑器会读它。这里写各项的含义和限制。
 
-现在的接口版本是 1.2，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.2」的内容时，清单里写 `"host": ">=1.2"`，1.1 的同理；不用的写 `>=1.0`，旧版 FYMS 也能装。
+现在的接口版本是 1.3，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.3」的内容时，清单里写 `"host": ">=1.3"`，1.1、1.2 的同理；不用的写 `>=1.0`，旧版 FYMS 也能装。
 
 ## 安装包
 
@@ -325,6 +325,8 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | --- | --- |
 | `stableKey` | 源的编号，写法与刮削源相同，发布后不能改。歌曲在 FYMS 里的编号由「`stableKey` + 类型 + `ref.id`」算出，所以重装插件、换账号、多配一份，收藏和歌单都还认得 |
 | `label` | 名称，最多 20 个字 |
+| `perInstance` | 写 `true` 时，每份配置各算一个源，名称用配置的名字，给「一份配置是一台服务器」的插件用。不写时，几份配置是同一个源的几个账号，内容相同，一份用不了就换下一份。发布后不能改。要接口 1.3 |
+| `fillOnly` | 写 `true` 时，只用来给别处的歌补歌词和封面，给歌词网站这类没有歌可放的来源用。它不出现在搜索、浏览、来源列表里，也不播放。见下面「只用来补资料」。要接口 1.3 |
 | `types` | 会返回哪些内容。只做歌单链接导入时写空数组，只要有 `parseLink` |
 | `search` | 能搜哪些。`lyric` 是按歌词找歌，返回的也是歌曲 |
 | `browse` | 有哪些浏览入口，见下表 |
@@ -338,6 +340,8 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 封面和音频由 FYMS 按清单里的网站许可去取，它们的域名也要写进 `permissions.http`。
 
+封面的地址会存进数据库，不能带登录信息。取图要登录的，`cover.url` 里只放不带登录信息、以后也不变的地址，再写 `image` 方法：FYMS 下载之前用它换成真正能取的地址，只用这一次，不会存。要接口 1.3。
+
 | `node` | 内容 |
 | --- | --- |
 | `home`、`charts` | 推荐、全部榜单，返回 `sections` |
@@ -347,16 +351,23 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 | 方法 | 什么时候要写 | 时限 |
 | --- | --- | --- |
-| `search`、`get`、`children`、`resolve` | `types` 不为空 | 8、10、10、8 秒 |
+| `search`、`get`、`children`、`resolve` | `types` 不为空，没有写 `fillOnly` | 8、10、10、8 秒 |
 | `browse`、`lyrics`、`parseLink` | 声明了对应的选项 | 10、10、8 秒 |
-| `searchAll`、`suggest`、`hot`、`getTracks`、`match` | 可以不写 | 5、5、5、15、8 秒 |
+| `searchAll`、`suggest`、`hot`、`getTracks`、`match`、`image` | 可以不写 | 5、5、5、15、8、5 秒 |
 | `favorite`、`isFavorite`、`playlistCreate`、`playlistDelete`、`playlistAdd`、`playlistRemove` | 声明了对应的 `write` | 10 秒 |
+
+**只用来补资料**：清单写 `"fillOnly": true`、`"types": ["track"]`，再写 `lyrics`，这时必须有 `match` 和 `lyrics` 两个方法，不用写 `get`、`children`、`resolve`。
+
+- FYMS 先用 `match` 按歌名、歌手、时长找歌，从里面挑出同一首，再用它的 `ref` 调 `lyrics`。所以 `match` 的结果要有 `artists` 和 `durationMs`，时长差 3 秒以内才算同一首。
+- 本地歌曲缺歌词时，按管理员排的次序问各个源。在线歌曲只在自己的源没有歌词时，才来问只用来补资料的源。
+- 能补专辑封面、歌手图的，在 `search` 里写 `album`、`artist`，这时还要有 `search` 方法。
+- 不能写 `browse`、`links`、`write`、`perInstance`。
 
 参数和返回的全部字段见类型文件里 `Music` 开头的部分。要注意的：
 
 - **`ref.id` 只放上游不变的编号**，最长 128 个字节。隔几年只凭它也要能查详情、取歌词、取播放地址。省请求用的别的编号放进 `hint`，FYMS 会存着，以后原样交回；它可能没有，也可能是旧的。
 - **搜不到、没有歌词时返回空的列表**，不要抛 `not_found`。`not_found` 只表示上游明确说没有这一项了，歌会被标成已下架。
-- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。
+- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 会原样给用户看，写清楚怎么办。
 - `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
 - 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。
 - `variants[].key` 要稳定：同一首歌同一个 `key` 必须是同一份内容，缓存靠它认。`variants[].cache` 写 `{ "store": "disk", "maxAgeSec": … }` 音频才会落盘。

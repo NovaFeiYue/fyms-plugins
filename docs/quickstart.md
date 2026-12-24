@@ -11,13 +11,13 @@
 先定义一个短命令，后面都用它：
 
 ```bash
-fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-4af6eb3 plugin "$@"; }
+fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-d53cec8 plugin "$@"; }
 ```
 
 Windows 的 PowerShell 写成：
 
 ```powershell
-function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-4af6eb3 plugin @args }
+function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-d53cec8 plugin @args }
 ```
 
 运行 `fp help`，看到「用法：fyms plugin」就是装对了。
