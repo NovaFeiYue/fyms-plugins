@@ -39,6 +39,24 @@
       ]
     },
     {
+      "id": "fyms.douban",
+      "name": "豆瓣",
+      "description": "从豆瓣取电影和剧集的中文名、别名、简介、评分和海报",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.2",
+          "host": ">=1.1",
+          "size": 24051,
+          "urls": [
+            "fyms.douban-1.0.2.fyp"
+          ],
+          "sha256": "8a6e55bc89bd06bc2b3faf8387294f1939b70823e3121a45ab84c0415966533b",
+          "changelog": "- 主接口的额度用完、改用网页接口取资料时，会说明没拿到又名，FYMS 稍后再核对，不再第一次就转为待确认。"
+        }
+      ]
+    },
+    {
       "id": "fyms.drama",
       "name": "短剧接口",
       "description": "读取提供短剧 JSON 接口的站点：目录、搜索、分集和播放地址",
