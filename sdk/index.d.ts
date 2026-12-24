@@ -13,6 +13,8 @@ declare namespace Fyms {
     danmaku?: Danmaku
     'backup.target'?: BackupTarget
     source?: Source
+    music?: Music
+    account?: Account
   }
 
   // ---- 返回值和错误 ----
@@ -368,21 +370,451 @@ declare namespace Fyms {
     headers?: Record<string, string>
   }
 
+  // ---- 音乐源 music（要接口 1.2） ----
+
+  /** 曲库按需请求，不会全量同步。清单里写了哪些能力，就要有对应的方法。 */
+  interface Music {
+    /** 搜不到时返回空的 items，不要抛 not_found。 */
+    search?(q: MusicSearchArgs, ctx: CallContext): Returns<MusicPage>
+    /** 综合搜索，几种类型合成一个上游请求。不写时 FYMS 分别调 search。 */
+    searchAll?(q: { query: string; limit: number }, ctx: CallContext): Returns<MusicSearchAll>
+    suggest?(q: { query: string }, ctx: CallContext): Returns<{ items: string[] }>
+    hot?(q: {}, ctx: CallContext): Returns<{ items: MusicHotWord[] }>
+    get?(q: MusicItemArgs, ctx: CallContext): Returns<MusicEntity>
+    /** 一次最多 50 首。 */
+    getTracks?(q: { items: { id: string; hint?: string }[] }, ctx: CallContext): Returns<{ items: MusicEntity[]; missing?: string[] }>
+    children?(q: MusicChildrenArgs, ctx: CallContext): Returns<MusicPage>
+    /** 没有权限不算出错：返回空的 variants，写上 denied。 */
+    resolve?(q: MusicResolveArgs, ctx: CallContext): Returns<MusicResolved>
+    browse?(q: MusicBrowseArgs, ctx: CallContext): Returns<MusicBrowsePage>
+    lyrics?(q: MusicItemArgs, ctx: CallContext): Returns<MusicLyrics>
+    /** 一次最多 10 首，results 与 items 一一对应。像的都返回，是不是同一首由 FYMS 判断。 */
+    match?(q: { items: MusicWanted[] }, ctx: CallContext): Returns<{ results: { items: MusicEntity[] }[] }>
+    /** 认不出来时 data 是 null。 */
+    parseLink?(q: { url: string; cursor?: string }, ctx: CallContext): Returns<MusicLink | null>
+    /** 写操作只由管理员点击触发，不要自己重试。 */
+    favorite?(q: { items: MusicTarget[]; on: boolean }, ctx: CallContext): Returns<MusicWriteResult>
+    isFavorite?(q: { items: MusicTarget[] }, ctx: CallContext): Returns<{ ids: string[] }>
+    playlistCreate?(q: { title: string; description?: string }, ctx: CallContext): Returns<{ ref: MusicRef }>
+    playlistDelete?(q: { ref: MusicRef }, ctx: CallContext): Returns<null>
+    playlistAdd?(q: { ref: MusicRef; items: MusicTarget[] }, ctx: CallContext): Returns<MusicWriteResult>
+    playlistRemove?(q: { ref: MusicRef; items: MusicTarget[] }, ctx: CallContext): Returns<MusicWriteResult>
+  }
+
+  /** 音质，从低到高。low 约 96k 以下，standard 约 128～192k，high 是更高的有损，lossless 是 16 位无损，hires 是 24 位或更高采样。 */
+  type MusicTier = 'low' | 'standard' | 'high' | 'lossless' | 'hires' | 'spatial'
+  type MusicType = 'track' | 'album' | 'artist' | 'playlist' | 'chart' | 'radio'
+
+  /** id 是上游不变的编号，隔几年只凭它也要能查详情、取播放地址。别的编号放进 hint，不要编在一起。 */
+  interface MusicRef {
+    type: MusicType
+    id: string
+  }
+
+  /** 任何一种内容，由 ref.type 决定哪些字段有用。歌手的 title 是名字，cover 是头像。 */
+  interface MusicEntity {
+    ref: MusicRef
+    title: string
+    subtitle?: string
+    cover?: MusicImage
+    /** 插件自己用的内容，以后调用时原样交回，最多 1 KB。可能没有，也可能是旧的。 */
+    hint?: string
+    description?: string
+    genres?: string[]
+    language?: string
+    /** 2024、2024-05 或 2024-05-01。 */
+    releaseDate?: string
+    /** 歌曲、专辑必须有。一位歌手一项，不要合成一个字符串。 */
+    artists?: MusicCredit[]
+
+    /** 歌曲：Live、Remix、伴奏等，不要拼进 title。 */
+    version?: string
+    album?: MusicAlbumRef
+    durationMs?: number
+    trackNo?: number
+    discNo?: number
+    isrc?: string
+    explicit?: boolean
+    /** 上游有哪些音质，只用来显示。 */
+    tiers?: MusicTier[]
+    /** 听完整版要什么：free、vip、svip、paid、unavailable。只写歌曲本身的，不要按当前账号推算。 */
+    access?: string
+    /** 按歌词搜索时命中的那一句。 */
+    matched?: string
+    /** 只在榜单里。 */
+    rank?: number
+    rankChange?: number
+
+    /** 专辑：album、ep、single、live、compilation、soundtrack。 */
+    kind?: string
+    /** 专辑的唱片公司。 */
+    label?: string
+    trackCount?: number
+    discCount?: number
+    albumCount?: number
+    aliases?: string[]
+    region?: string
+    owner?: string
+    tags?: string[]
+    playCount?: number
+    /** Unix 毫秒。 */
+    updatedAt?: number
+    /** 只在 my.playlists 里：是自己建的，可以加歌删歌。 */
+    editable?: boolean
+    /** 榜单的前三首。 */
+    preview?: MusicPreview[]
+  }
+
+  interface MusicCredit {
+    id?: string
+    name: string
+    /** 不写是演唱。composer、lyricist、arranger、producer。 */
+    role?: string
+  }
+
+  interface MusicAlbumRef {
+    id?: string
+    title: string
+    cover?: MusicImage
+  }
+
+  interface MusicImage {
+    /** 一张够用的图，建议 500 到 800 像素。域名要在清单的 permissions.http 里。 */
+    url: string
+    /** 地址里用 {size} 占位，换成 sizes 里的一个。 */
+    template?: string
+    sizes?: number[]
+    headers?: Record<string, string>
+  }
+
+  interface MusicPreview {
+    title: string
+    artist: string
+  }
+
+  interface MusicFilter {
+    key: string
+    label: string
+    options: MusicOption[]
+    /** 当前选中的。 */
+    value?: string
+  }
+
+  interface MusicOption {
+    value: string
+    label: string
+  }
+
+  interface MusicPage {
+    items: MusicEntity[]
+    /** 有下一页时写上，原样出现在下一次的 cursor 里。 */
+    next?: string
+    total?: number
+    filters?: MusicFilter[]
+    sorts?: MusicOption[]
+  }
+
+  interface MusicSection {
+    title: string
+    /** cards、tracks、circles、banner。不写时按内容决定。 */
+    layout?: string
+    items: MusicEntity[]
+    more?: MusicBrowseRef
+  }
+
+  interface MusicBrowseRef {
+    node: string
+    filters?: Record<string, string>
+  }
+
+  /** 只返回 sections 或 items 中的一种。 */
+  interface MusicBrowsePage {
+    sections?: MusicSection[]
+    items?: MusicEntity[]
+    next?: string
+    total?: number
+    filters?: MusicFilter[]
+  }
+
+  interface MusicSearchAll {
+    best?: MusicEntity
+    tracks?: MusicEntity[]
+    albums?: MusicEntity[]
+    artists?: MusicEntity[]
+    playlists?: MusicEntity[]
+  }
+
+  interface MusicHotWord {
+    text: string
+    note?: string
+  }
+
+  interface MusicResolved {
+    /** 不超过要的档位，从好到差。有地址不等于能下载，FYMS 会逐个试，插件不用先查。 */
+    variants: MusicVariant[]
+    /** 这首歌、这个账号能选的全部档位，给界面切换音质用。 */
+    available?: MusicQuality[]
+    denied?: MusicDenied
+    /** 这次查到的新 hint。 */
+    hint?: string
+  }
+
+  interface MusicVariant {
+    /** 稳定的档位代号。同一首歌同一个 key 必须是同一份内容，缓存靠它认。 */
+    key: string
+    tier: MusicTier
+    label: string
+    url: string
+    headers?: Record<string, string>
+    /** Unix 毫秒。 */
+    expiresAt?: number
+    delivery?: MusicDelivery
+    media?: MusicMedia
+    gain?: MusicGain
+    /** 有这一项就表示只是试听片段。 */
+    preview?: MusicClip
+    /** 不写就不落盘。 */
+    cache?: CachePolicy
+  }
+
+  interface MusicDelivery {
+    /** 播放器不带特别的请求头就能直接访问。 */
+    direct?: boolean
+    boundTo?: string
+  }
+
+  interface MusicMedia {
+    container?: string
+    codec?: string
+    /** 每秒比特。 */
+    bitrate?: number
+    sampleRate?: number
+    bitDepth?: number
+    channels?: number
+    /** 字节。知道就写上，FYMS 用它判断文件对不对。 */
+    size?: number
+    durationMs?: number
+  }
+
+  interface MusicGain {
+    trackDb?: number
+    peak?: number
+  }
+
+  interface MusicClip {
+    startMs?: number
+    durationMs?: number
+  }
+
+  interface MusicQuality {
+    key: string
+    tier: MusicTier
+    label: string
+    size?: number
+  }
+
+  interface MusicDenied {
+    /** vip、purchase、account、region、removed、other。 */
+    reason: string
+    message?: string
+  }
+
+  interface MusicLyrics {
+    /** 没有歌词时是空数组，不要抛 not_found。 */
+    documents: MusicLyricDoc[]
+    /** 纯音乐。 */
+    instrumental?: boolean
+  }
+
+  /** lrc 和 lines 写一种。翻译和罗马音各是一份，不用和原文逐行对齐。 */
+  interface MusicLyricDoc {
+    role: 'original' | 'translation' | 'romanization'
+    lang?: string
+    timing: 'none' | 'line' | 'word'
+    lrc?: string
+    lines?: MusicLyricLine[]
+    offsetMs?: number
+  }
+
+  interface MusicLyricLine {
+    startMs: number
+    endMs?: number
+    text: string
+    words?: MusicLyricWord[]
+  }
+
+  interface MusicLyricWord {
+    /** 从歌曲开头算起，不是从行首。 */
+    startMs: number
+    durationMs: number
+    text: string
+  }
+
+  interface MusicWanted {
+    title: string
+    artists: string[]
+    album?: string
+    durationMs?: number
+    isrc?: string
+  }
+
+  /** ref：自己网站的内容。list：别的网站的歌单，只有歌名。写一种。 */
+  interface MusicLink {
+    ref?: MusicRef
+    list?: MusicLinkList
+  }
+
+  interface MusicLinkList {
+    title: string
+    owner?: string
+    cover?: MusicImage
+    tracks: MusicWanted[]
+    next?: string
+    total?: number
+  }
+
+  interface MusicTarget {
+    ref: MusicRef
+    hint?: string
+  }
+
+  interface MusicWriteResult {
+    /** 成功的 id，已经是那个状态的也算。 */
+    done: string[]
+    failed?: MusicWriteFailed[]
+  }
+
+  interface MusicWriteFailed {
+    id: string
+    message: string
+  }
+
+  interface MusicSearchArgs {
+    query: string
+    /** track、album、artist、playlist、lyric。lyric 是按歌词找歌。 */
+    type: string
+    cursor?: string
+    limit: number
+  }
+
+  interface MusicItemArgs {
+    ref: MusicRef
+    hint?: string
+  }
+
+  interface MusicChildrenArgs {
+    ref: MusicRef
+    /** tracks、albums、similar、versions、playlists。不支持的抛 unsupported。 */
+    relation: string
+    cursor?: string
+    limit: number
+    sort?: string
+    filters?: Record<string, string>
+  }
+
+  interface MusicResolveArgs {
+    ref: MusicRef
+    hint?: string
+    /** 用户想要的最高档。 */
+    tier: MusicTier
+    /** 刚才试过、不能用的 key。 */
+    exclude?: string[]
+  }
+
+  interface MusicBrowseArgs {
+    node: string
+    cursor?: string
+    limit: number
+    filters?: Record<string, string>
+  }
+
+  // ---- 账号 account（要接口 1.2） ----
+
+  /** 一份配置登录一个账号，由管理员在插件页操作。凭据由 FYMS 加密保存，调用时从 credential 读。 */
+  interface Account {
+    methods(q: {}, ctx: CallContext): Returns<{ items: AccountMethod[] }>
+    start(q: { method: string }, ctx: CallContext): Returns<AccountStep>
+    /** 反复调用，直到 done 或 failed。用户填了表单时，内容在 input 里。 */
+    poll(q: { state: string; input?: Record<string, string> }, ctx: CallContext): Returns<AccountStep>
+    /** 续期，由 FYMS 按时调用，返回 done 和新的凭据。确实失效了才抛 auth_required，网络不通抛 unavailable。 */
+    refresh(q: {}, ctx: CallContext): Returns<AccountStep>
+    status(q: {}, ctx: CallContext): Returns<AccountStatus>
+    logout?(q: {}, ctx: CallContext): Returns<null>
+  }
+
+  interface AccountMethod {
+    id: string
+    label: string
+    /** qrcode、password、sms、cookie、token。 */
+    kind: string
+    help?: string
+  }
+
+  interface AccountStep {
+    step: 'form' | 'qrcode' | 'waiting' | 'done' | 'failed'
+    /** 下一次 poll 原样交回，最多 8 KB，只留在服务端。不要放在 store 里。 */
+    state?: string
+    message?: string
+    qr?: AccountQR
+    form?: AccountField[]
+    /** 默认 2000，最少 1000。 */
+    pollAfterMs?: number
+    /** 二维码什么时候过期，Unix 毫秒。 */
+    expiresAt?: number
+    /** done 时必须有，最多 16 KB。写上 expiresAt（Unix 毫秒）才会自动续期，也可以写 refreshAfter。 */
+    credential?: Record<string, any>
+    profile?: AccountProfile
+  }
+
+  interface AccountQR {
+    /** data: 开头的图片。没有图片时写 text，由 FYMS 画。 */
+    image?: string
+    text?: string
+    /** 在手机上可以直接打开的登录地址。 */
+    link?: string
+  }
+
+  interface AccountField {
+    key: string
+    label: string
+    type: 'text' | 'secret'
+    placeholder?: string
+  }
+
+  interface AccountProfile {
+    id?: string
+    name: string
+    avatar?: string
+    /** 直接显示，例如会员名称。 */
+    plan?: string
+    /** Unix 毫秒。 */
+    planExpiresAt?: number
+    /** 音乐源用：这个账号能听完整版的 access，例如 ['free', 'vip']。 */
+    access?: string[]
+  }
+
+  interface AccountStatus {
+    state: 'ok' | 'limited' | 'expired'
+    profile?: AccountProfile
+  }
+
   // ---- 宿主函数 ----
 
   interface FetchOptions {
     method?: string
     headers?: Record<string, string | number>
-    /** 最多 1 MB。 */
-    body?: string
+    /** 最多 1 MB。二进制内容用 Uint8Array（要接口 1.2）。 */
+    body?: string | Uint8Array
     /** 清单 limits.buckets 里的名字。不写时用名为 default 的桶，没有就不限速。 */
     bucket?: string
     /** 写 false 时，轮不到就立刻抛 rate_limited，不排队。 */
     wait?: boolean
     /** 默认 30000，不超过这次调用剩下的时间。 */
     timeoutMs?: number
-    /** 写 'base64' 时，body 是 base64，用来取图片等二进制内容。 */
-    encoding?: 'base64'
+    /** 写 'base64' 时，body 是 base64；写 'bytes' 时是 Uint8Array（要接口 1.2）。用来取图片等二进制内容。 */
+    encoding?: 'base64' | 'bytes'
+    /** 写 'manual' 时不跟随跳转，自己读 Location 和 Set-Cookie。要接口 1.2。 */
+    redirect?: 'follow' | 'manual'
   }
 
   interface FetchResponse {
@@ -394,8 +826,8 @@ declare namespace Fyms {
     headers: Record<string, string>
     headers_all: Record<string, string[]>
     cookies: Record<string, string>
-    /** 最多 8 MB，超过会抛错。 */
-    body: string
+    /** 最多 8 MB，超过会抛错。encoding 是 'bytes' 时实际是 Uint8Array。 */
+    body: any
   }
 
   interface HtmlNode {
@@ -450,6 +882,28 @@ declare namespace Fyms {
     aesDecrypt(data: string, key: string, iv: string, mode: 'cbc' | 'ecb'): string
     /** 返回 base64。 */
     aesEncrypt(text: string, key: string, iv: string, mode: 'cbc' | 'ecb'): string
+    /** 以下按字节处理，要接口 1.2。 */
+    digest(algorithm: 'md5' | 'sha1' | 'sha256' | 'sha512', data: Uint8Array | string): Uint8Array
+    encrypt(algorithm: 'aes-cbc' | 'aes-ecb', key: Uint8Array, iv: Uint8Array | null, data: Uint8Array, padding?: 'pkcs7' | 'none'): Uint8Array
+    decrypt(algorithm: 'aes-cbc' | 'aes-ecb', key: Uint8Array, iv: Uint8Array | null, data: Uint8Array, padding?: 'pkcs7' | 'none'): Uint8Array
+  }
+
+  /** 二进制内容的转换，要接口 1.2。base64.decode 返回文字，不是 UTF-8 的内容用这里的。 */
+  interface Bytes {
+    fromText(text: string, charset?: 'utf-8' | 'gbk' | 'latin1'): Uint8Array
+    toText(data: Uint8Array, charset?: 'utf-8' | 'gbk' | 'latin1'): string
+    fromHex(text: string): Uint8Array
+    toHex(data: Uint8Array): string
+    fromBase64(text: string): Uint8Array
+    toBase64(data: Uint8Array): string
+    /** 安全的随机数，最多 1024 个字节。 */
+    random(length: number): Uint8Array
+  }
+
+  /** 要接口 1.2。 */
+  interface Compress {
+    /** 解压后最多 8 MB。 */
+    inflate(data: Uint8Array, format: 'zlib' | 'gzip' | 'raw'): Uint8Array
   }
 
   interface Base64 {
@@ -471,6 +925,8 @@ declare namespace Fyms {
 declare function definePlugin(plugin: Fyms.Plugin): void
 /** 这份配置的设置，默认值已经填好，密钥是明文。没填又没有默认值的项不存在。 */
 declare const config: Record<string, any>
+/** 登录的账号的凭据，只读。没有登录，或这次调用不带账号时是 null。要接口 1.2。 */
+declare const credential: Record<string, any> | null
 /** 写进插件日志。一次调用最多 200 行，每行最多 4 KB。用户填的密钥会被自动打码。 */
 declare function log(...values: unknown[]): void
 declare const http: Fyms.Http
@@ -478,6 +934,8 @@ declare const store: Fyms.Store
 declare const html: Fyms.Html
 declare const url: Fyms.Url
 declare const crypto: Fyms.Crypto
+declare const bytes: Fyms.Bytes
+declare const compress: Fyms.Compress
 declare const base64: Fyms.Base64
 declare const rule: Fyms.Rule
 declare const decoders: Fyms.Decoders
