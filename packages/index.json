@@ -93,6 +93,24 @@
       ]
     },
     {
+      "id": "fyms.subsonic",
+      "name": "Navidrome（Subsonic）",
+      "description": "把 Navidrome、Gonic、Airsonic 等支持 Subsonic 接口的音乐服务器接进 FYMS 的「音乐」",
+      "author": "FYMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "host": ">=1.3",
+          "size": 36653,
+          "urls": [
+            "fyms.subsonic-1.0.0.fyp"
+          ],
+          "sha256": "8aca37d87f4b6acb7b463a01abeccd46e98b70f537227671e47775a55770cbb6",
+          "changelog": "- 第一版：搜索、浏览、歌词、封面和播放，可以接几台服务器。"
+        }
+      ]
+    },
+    {
       "id": "fyms.tvdb",
       "name": "TVDB",
       "description": "从 TheTVDB 取剧集的资料、海报和各季海报",
