@@ -2,7 +2,7 @@
 
 类型文件 [index.d.ts](../sdk/index.d.ts) 列出了全部字段，编辑器会读它。这里写各项的含义和限制。
 
-现在的接口版本是 1.1，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.1」的内容时，清单里写 `"host": ">=1.1"`；不用的写 `>=1.0`，旧版 FYMS 也能装。
+现在的接口版本是 1.2，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.2」的内容时，清单里写 `"host": ">=1.2"`，1.1 的同理；不用的写 `>=1.0`，旧版 FYMS 也能装。
 
 ## 安装包
 
@@ -123,7 +123,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 | 字段 | 说明 |
 | --- | --- |
-| `cache` | `{ store, maxAgeSec }`，内容能存多久。`store` 是 `none`、`memory` 或 `disk`。现在只有弹幕的 `fetch` 会用到，只有 `disk` 会保存，最长 30 天；不写时存 7 天，新片存 6 小时 |
+| `cache` | `{ store, maxAgeSec }`，内容能存多久。`store` 是 `none`、`memory` 或 `disk`。弹幕的 `fetch` 和音乐源会用到。弹幕只有 `disk` 会保存，最长 30 天；不写时存 7 天，新片存 6 小时 |
 | `degraded` | 为真表示只用后备方式得到，稍后值得再试 |
 | `warnings` | 提醒的文字，数组 |
 
@@ -148,7 +148,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 ## 顶层的方法
 
-- `test(q, ctx)`：用户点「测试连接」时调用，20 秒内返回。成功时 `data` 是 `{ message: '连接正常' }`。请实际请求一次，密钥不对要能测出来。
+- `test(q, ctx)`：用户点「测试连接」时调用，20 秒内返回。成功时 `data` 是 `{ message: '连接正常' }`。请实际请求一次，密钥不对要能测出来。这份配置登录过账号时，`credential` 也会带上，登录失效要能测出来。
 - `migrate(q, ctx)`：`dataVersion` 变大后，升级时用新版本的代码给每份配置各调一次，`q` 是 `{ from, to }`。用 `store` 读旧数据、写新数据。失败时不升级，旧数据不变。
 
 ## 扩展点
@@ -295,6 +295,111 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 用 `fp dev` 试跑时，参数里要有站点地址，例如 `source.list {"site":{"endpoint":"https://example.com"},"page":1}`，其余的项会自动填好。
 
+### 音乐源 `music` 第 1 版
+
+要接口 1.2。
+
+```json
+{
+  "type": "music", "api": 1,
+  "options": {
+    "stableKey": "my_music", "label": "我的音乐",
+    "types": ["track", "album", "artist", "playlist", "chart", "radio"],
+    "search": ["track", "album", "artist", "playlist", "lyric"],
+    "browse": [
+      { "node": "charts", "label": "排行榜" },
+      { "node": "my.liked", "label": "我喜欢", "auth": "required" }
+    ],
+    "auth": { "resolve": "optional" },
+    "write": ["favorite.track"],
+    "lyrics": { "timing": ["line", "word"], "roles": ["original", "translation", "romanization"] },
+    "links": ["music.example.com"],
+    "maxCache": { "audioDays": 30, "imageDays": 90, "lyricsDays": 90, "catalogHours": 24 }
+  }
+}
+```
+
+曲库按需请求，FYMS 不会把它全部取回来，也不会替你翻页到底。
+
+| 选项 | 说明 |
+| --- | --- |
+| `stableKey` | 源的编号，写法与刮削源相同，发布后不能改。歌曲在 FYMS 里的编号由「`stableKey` + 类型 + `ref.id`」算出，所以重装插件、换账号、多配一份，收藏和歌单都还认得 |
+| `label` | 名称，最多 20 个字 |
+| `types` | 会返回哪些内容。只做歌单链接导入时写空数组，只要有 `parseLink` |
+| `search` | 能搜哪些。`lyric` 是按歌词找歌，返回的也是歌曲 |
+| `browse` | 有哪些浏览入口，见下表 |
+| `auth` | 每个方法要不要账号：`none`（不写就是它）、`optional`、`required`。写操作总是要账号，不用写 |
+| `write` | 支持哪些写操作：`favorite.track`、`favorite.album`、`favorite.artist`、`favorite.playlist`、`playlist.create`、`playlist.delete`、`playlist.add`、`playlist.remove` |
+| `lyrics` | 能给哪些歌词，没有就不写 |
+| `links` | 能认哪些网站的链接，写法与网站许可相同 |
+| `maxCache` | 最多缓存多久，用户只能调短。不写 `audioDays` 时音频不会存到磁盘 |
+
+`auth` 写 `none` 的方法，FYMS 调用时不带账号，结果可以给所有人共用。不登录也能用的尽量写 `none`。
+
+封面和音频由 FYMS 按清单里的网站许可去取，它们的域名也要写进 `permissions.http`。
+
+| `node` | 内容 |
+| --- | --- |
+| `home`、`charts` | 推荐、全部榜单，返回 `sections` |
+| `playlists`、`artists`、`albums`、`tracks` | 歌单广场、歌手、新碟、新歌，分类放在 `filters` 里 |
+| `radios` | 电台 |
+| `my.liked`、`my.playlists`、`my.albums`、`my.artists`、`my.daily`、`my.recent`、`my.radio` | 账号自己的内容，`auth` 必须写 `required`。默认只有管理员看得到 |
+
+| 方法 | 什么时候要写 | 时限 |
+| --- | --- | --- |
+| `search`、`get`、`children`、`resolve` | `types` 不为空 | 8、10、10、8 秒 |
+| `browse`、`lyrics`、`parseLink` | 声明了对应的选项 | 10、10、8 秒 |
+| `searchAll`、`suggest`、`hot`、`getTracks`、`match` | 可以不写 | 5、5、5、15、8 秒 |
+| `favorite`、`isFavorite`、`playlistCreate`、`playlistDelete`、`playlistAdd`、`playlistRemove` | 声明了对应的 `write` | 10 秒 |
+
+参数和返回的全部字段见类型文件里 `Music` 开头的部分。要注意的：
+
+- **`ref.id` 只放上游不变的编号**，最长 128 个字节。隔几年只凭它也要能查详情、取歌词、取播放地址。省请求用的别的编号放进 `hint`，FYMS 会存着，以后原样交回；它可能没有，也可能是旧的。
+- **搜不到、没有歌词时返回空的列表**，不要抛 `not_found`。`not_found` 只表示上游明确说没有这一项了，歌会被标成已下架。
+- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。
+- `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
+- 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。
+- `variants[].key` 要稳定：同一首歌同一个 `key` 必须是同一份内容，缓存靠它认。`variants[].cache` 写 `{ "store": "disk", "maxAgeSec": … }` 音频才会落盘。
+- 逐字歌词用 `lines`，每个字的 `startMs` 从歌曲开头算起。普通歌词直接给 `lrc`。
+- 某一种请求被限制时，把冷却时间记进 `store`，抛 `rate_limited` 并写 `notAsked: true`，这样只影响这一次。不写 `notAsked` 会暂停整份配置，所有人都听不了。
+- 写操作只由管理员点击触发，FYMS 不会自动重试，插件里也不要重试。
+
+### 账号 `account` 第 1 版
+
+要接口 1.2。给要登录的插件用，可以和别的扩展点一起声明：
+
+```json
+{ "type": "account", "api": 1, "options": { "label": "我的账号", "scopes": ["site"], "required": false } }
+```
+
+一份配置登录一个账号，由管理员在插件页操作；要几个账号就建几份配置。`label` 是页面上的名称，`scopes` 现在写 `["site"]`，`required` 为真表示不登录就用不了。
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `methods` | `{}` | `{ items: [{ id, label, kind, help? }] }`，`kind` 是 `qrcode`、`password`、`sms`、`cookie` 或 `token` |
+| `start` | `{ method }` | 登录的一步，见下 |
+| `poll` | `{ state, input? }` | 登录的一步。反复调用，直到 `done` 或 `failed` |
+| `refresh` | `{}` | `done` 和新的凭据 |
+| `status` | `{}` | `{ state, profile? }`，`state` 是 `ok`、`limited` 或 `expired` |
+| `logout`（可以不写） | `{}` | `null` |
+
+登录的一步是 `{ step, state?, message?, qr?, form?, pollAfterMs?, expiresAt?, credential?, profile? }`：
+
+| `step` | 含义 |
+| --- | --- |
+| `form` | 要用户填写，写上 `form: [{ key, label, type, placeholder? }]`，`type` 是 `text` 或 `secret`。填好的内容在下一次 `poll` 的 `input` 里 |
+| `qrcode` | 显示二维码，写上 `qr.image`（`data:` 开头的 PNG、JPEG 或 GIF）或 `qr.text`。`qr.link` 是在手机上可以直接打开的地址 |
+| `waiting` | 等用户在手机上确认 |
+| `done` | 成功，必须有 `credential` |
+| `failed` | 没有成功，在 `message` 里写原因 |
+
+- `state` 由下一次 `poll` 原样交回，只留在服务端，不会发给浏览器。不要放在 `store` 里，两个人可能同时登录。
+- **`credential` 是任意 JSON 对象，最多 16 KB**，FYMS 加密保存，调用时从全局的 `credential` 读。它是只读的，只有 `poll` 和 `refresh` 返回的才会保存。里面写上 `expiresAt`（Unix 毫秒），FYMS 会在剩下三分之一有效期时调用 `refresh`；想自己定时间就写 `refreshAfter`。
+- 别的方法抛 `auth_expired` 时，FYMS 先续期，再重试一次原来的调用，`ctx.attempt` 是 2。插件不要自己在别的方法里续期。
+- **`refresh` 只在对方明确说失效时抛 `auth_required`**，账号会标成要重新登录。网络不通抛 `unavailable`，FYMS 过一小时再试。
+- `ctx.account` 是 `{ id, scope }`。重新登录后 `id` 会变，存在 `store` 里、跟账号有关的内容要跟着换。
+- 日志和错误文字里的凭据会自动打码，但仍然不要主动写出来。
+
 ## 能用的函数
 
 ### `http.fetch(url, options?)`
@@ -316,7 +421,8 @@ const response = http.fetch('https://api.example.com/items', {
 - 不能设置 `Host`、`Content-Length`、`Transfer-Encoding`、`Connection`，设了会抛错。`Accept-Encoding` 会被忽略，内容总是解压好的。
 - 默认的 `User-Agent` 是一个普通的浏览器。网站要求写明自己是谁时，在 `headers` 里设 `User-Agent`。
 - 返回的 `headers` 的名字是标准写法，例如 `response.headers['Content-Type']`。
-- 取图片等二进制内容时写 `encoding: 'base64'`。
+- 取图片等二进制内容时写 `encoding: 'base64'`，得到 base64 文字；写 `encoding: 'bytes'` 得到 `Uint8Array`。`body` 也可以直接给 `Uint8Array`。后两样要接口 1.2。
+- 默认跟随跳转。写 `redirect: 'manual'` 时原样返回 3xx，自己读 `Location` 和 `Set-Cookie`，要接口 1.2。
 - `bucket` 指定用哪个限速桶，默认排队等。写 `wait: false` 时轮不到就抛 `rate_limited`。
 
 抛出的错误有 `code`、`message`，多数还有 `reason`：
@@ -368,7 +474,12 @@ for (const item of page.find('.list > li')) {
 | `crypto.md5`、`sha1`、`sha256`、`hmacSha256(key, text)` | 返回小写十六进制 |
 | `crypto.hmac(算法, key, text, 格式)` | 算法是 `sha1`、`sha256` 或 `sha512`，格式是 `hex` 或 `base64`。要接口 1.1 |
 | `crypto.aesDecrypt(data, key, iv, mode)`、`aesEncrypt` | `mode` 是 `cbc` 或 `ecb`，密文是 base64 |
-| `base64.encode`、`base64.decode`、`btoa`、`atob` | 按 UTF-8 处理 |
+| `crypto.digest(算法, data)` | 返回 `Uint8Array`，`data` 是 `Uint8Array` 或文字。算法是 `md5`、`sha1`、`sha256`、`sha512`。要接口 1.2 |
+| `crypto.encrypt(算法, key, iv, data, 补齐?)`、`decrypt` | 全部用 `Uint8Array`。算法是 `aes-cbc` 或 `aes-ecb`（`iv` 写 `null`），补齐是 `pkcs7`（默认）或 `none`。要接口 1.2 |
+| `base64.encode`、`base64.decode`、`btoa`、`atob` | 按 UTF-8 处理，二进制内容会坏，用下面的 `bytes` |
+| `bytes.fromText`、`toText`、`fromHex`、`toHex`、`fromBase64`、`toBase64` | 文字、十六进制、base64 与 `Uint8Array` 互换。`fromText`、`toText` 的第二个参数是编码：`utf-8`、`gbk`、`latin1`。要接口 1.2 |
+| `bytes.random(长度)` | 安全的随机数，最多 1024 个字节。要接口 1.2 |
+| `compress.inflate(data, 格式)` | 解压，格式是 `zlib`、`gzip` 或 `raw`，解压后最多 8 MB，结尾多出来的内容会忽略。要接口 1.2 |
 | `rule.eval(内容, 表达式)` | 用 FYMS 在线规则的表达式取值 |
 | `decoders.vplayer(脚本, 网页地址)` | 从网页脚本里取出 vplayer 播放器的视频地址 |
 
