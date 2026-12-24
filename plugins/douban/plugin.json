@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "fyms.douban",
+  "name": "豆瓣",
+  "version": "1.0.2",
+  "description": "从豆瓣取电影和剧集的中文名、别名、简介、评分和海报",
+  "author": "FYMS",
+  "homepage": "https://movie.douban.com",
+  "runtime": "js",
+  "engines": { "host": ">=1.1" },
+  "provides": [
+    {
+      "type": "metadata",
+      "api": 1,
+      "options": {
+        "stableKey": "douban",
+        "label": "豆瓣",
+        "kinds": ["movie", "series", "anime"],
+        "media": ["movie", "series"],
+        "searchIgnoresYear": ["movie", "series"],
+        "tmdbBridge": "originalTitle",
+        "status": true,
+        "aliasCheck": { "maxYearDiff": 1, "withoutYear": true, "limit": 1 }
+      }
+    }
+  ],
+  "permissions": {
+    "http": [
+      { "hosts": ["m.douban.com", "movie.douban.com"], "reason": "搜索片名和取资料" },
+      { "hosts": ["frodo.douban.com"], "reason": "填了客户端接口的编号和密钥才会访问" },
+      { "hosts": ["sec.douban.com"], "reason": "豆瓣要求验证时会跳到这里，用来认出被限制了" }
+    ],
+    "store": { "maxMb": 1 }
+  },
+  "limits": {
+    "buckets": {
+      "rexxar": { "everyMs": 30000, "burst": 3, "minGapMs": 5000 },
+      "frodo": { "everyMs": 2940, "burst": 2, "minGapMs": 2000 },
+      "suggest": { "everyMs": 2000, "burst": 2, "minGapMs": 1500 }
+    }
+  },
+  "settings": [
+    {
+      "key": "cookie", "label": "Cookie", "type": "secret", "maxLength": 4000,
+      "help": "可以不填。填了登录后的 Cookie，豆瓣限制得宽一些，但有账号被限制的风险。"
+    },
+    {
+      "key": "methods", "label": "请求方式的顺序", "type": "lines", "default": ["rexxar", "suggest"], "maxLength": 100, "advanced": true,
+      "help": "每行一种，从上到下依次试，被拒绝或额度用完就换下一种。rexxar：手机网页接口，结果最全。suggest：网页搜索建议，轻量但找到的少。frodo：客户端接口，要填下面的编号和密钥。"
+    },
+    {
+      "key": "user_agent", "label": "User-Agent", "type": "text", "maxLength": 500, "advanced": true,
+      "default": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "help": "访问网页接口时用。一般不用改。"
+    },
+    {
+      "key": "frodo_apikey", "label": "客户端接口的编号（apikey）", "type": "secret", "maxLength": 200, "advanced": true,
+      "help": "来自豆瓣安卓客户端，FYMS 不提供。不是公开接口，豆瓣随时可能更换或封禁，是否使用由你判断。"
+    },
+    {
+      "key": "frodo_secret", "label": "客户端接口的签名密钥", "type": "secret", "maxLength": 200, "advanced": true,
+      "help": "和上面的编号一起填才会启用。"
+    }
+  ],
+  "dataVersion": 1
+}

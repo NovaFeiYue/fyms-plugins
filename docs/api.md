@@ -325,7 +325,7 @@ const response = http.fetch('https://api.example.com/items', {
 | --- | --- |
 | `host_not_allowed` | 清单里没有这个网站 |
 | `lan_blocked` | 是内网地址，用户没有允许访问内网 |
-| `rate_limited` | 限速桶满了，`retryAfterMs` 是要等多久 |
+| `rate_limited` | 限速桶满了，请求没有发出去。`retryAfterMs` 是要等多久，`notAsked` 为真，所以让它抛出去也不会停掉这份配置 |
 | `dns_failed`、`connect_failed`、`timeout` | 找不到域名、连不上、超时 |
 | `too_large` | 内容太大 |
 | `too_many` | 这次调用的请求太多了 |

@@ -75,6 +75,8 @@ declare namespace Fyms {
     /** 细分的原因，例如 host_not_allowed、lan_blocked、timeout。 */
     reason?: string
     retryAfterMs?: number
+    /** 请求没有发出去：限速桶排不上。 */
+    notAsked?: boolean
   }
 
   // ---- 刮削源 metadata ----

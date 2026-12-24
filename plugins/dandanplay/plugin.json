@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "fyms.dandanplay",
+  "name": "弹幕（兼容弹弹play）",
+  "version": "1.0.2",
+  "description": "自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器",
+  "author": "FYMS",
+  "homepage": "https://www.dandanplay.com",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "instances": "multiple",
+  "provides": [{ "type": "danmaku", "api": 1, "options": {} }],
+  "permissions": {
+    "http": [{ "hosts": ["api.dandanplay.net", "*.dandanplay.net"], "reason": "来源选「弹弹play 官方」时，搜索作品和取弹幕" }],
+    "store": { "maxMb": 20 }
+  },
+  "limits": { "buckets": { "api": { "everyMs": 500, "burst": 4 } } },
+  "settings": [
+    {
+      "key": "source",
+      "label": "弹幕来源",
+      "type": "select",
+      "required": true,
+      "help": "官方来源的数据来自「弹弹play开放弹幕网络」（www.dandanplay.com），未经弹弹play 授权禁止用于商业用途，包括向用户收费的服务。兼容的服务器是你自己或别人搭建的，能不能用由你判断。",
+      "options": [
+        { "value": "official", "label": "弹弹play 官方" },
+        { "value": "server", "label": "兼容的服务器" }
+      ]
+    },
+    {
+      "key": "app_id",
+      "label": "应用编号（AppId）",
+      "type": "text",
+      "required": true,
+      "maxLength": 100,
+      "help": "在 dev.dandanplay.com 注册并创建应用，审核通过后得到。每个 FYMS 用自己的编号，额度不共用。",
+      "showWhen": { "key": "source", "equals": "official" }
+    },
+    {
+      "key": "app_secret",
+      "label": "应用密钥（AppSecret）",
+      "type": "secret",
+      "required": true,
+      "help": "同一个应用有两个密钥，填任意一个。",
+      "showWhen": { "key": "source", "equals": "official" }
+    },
+    {
+      "key": "server_url",
+      "label": "服务器地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://danmu.example.com/访问令牌",
+      "help": "提供弹弹play 兼容接口的服务器，例如 danmu_api、misaka_danmu_server。末尾带不带 /api/v2 都可以。内网地址要先在「权限」里打开「允许访问内网」。",
+      "showWhen": { "key": "source", "equals": "server" }
+    }
+  ],
+  "dataVersion": 1
+}

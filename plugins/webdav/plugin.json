@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "fyms.webdav",
+  "name": "WebDAV",
+  "version": "1.0.0",
+  "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
+  "author": "FYMS",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "instances": "multiple",
+  "provides": [{ "type": "backup.target", "api": 1, "options": {} }],
+  "permissions": {},
+  "settings": [
+    {
+      "key": "url", "label": "WebDAV 地址", "type": "url", "required": true,
+      "placeholder": "https://dav.example.com/dav/",
+      "help": "网盘给出的完整地址，包括域名后面的路径。家里 NAS 的内网地址，要在权限里打开「允许访问内网」。"
+    },
+    { "key": "username", "label": "用户名", "type": "text", "maxLength": 200 },
+    {
+      "key": "password", "label": "密码", "type": "secret", "maxLength": 500,
+      "help": "多数网盘要用单独生成的「应用密码」，不能用登录密码。"
+    },
+    {
+      "key": "directory", "label": "目录", "type": "text", "default": "fyms", "maxLength": 200,
+      "help": "备份放在这个目录里，没有会自动建。可以写多级，例如 backup/fyms。"
+    }
+  ],
+  "dataVersion": 1
+}

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "fyms.bangumi",
+  "name": "番组计划",
+  "version": "1.0.1",
+  "description": "从番组计划（Bangumi）取动画的中文名、简介、评分和海报",
+  "author": "FYMS",
+  "homepage": "https://bgm.tv",
+  "runtime": "js",
+  "engines": { "host": ">=1.0" },
+  "provides": [
+    {
+      "type": "metadata",
+      "api": 1,
+      "options": {
+        "stableKey": "bangumi",
+        "label": "番组计划",
+        "kinds": ["anime"],
+        "media": ["series"],
+        "searchIgnoresYear": ["movie", "series"],
+        "tmdbBridge": "title"
+      }
+    }
+  ],
+  "permissions": {
+    "http": [{ "hosts": ["api.bgm.tv"], "reason": "搜索动画和取资料" }]
+  },
+  "limits": { "buckets": { "api": { "everyMs": 500, "burst": 4 } } },
+  "settings": [
+    {
+      "key": "user_agent",
+      "label": "User-Agent",
+      "type": "text",
+      "default": "fyms/1.0 (github.com/NovaFeiYue/fyms-plugins)",
+      "help": "番组计划要求每个程序说明自己是谁。一般不用改。"
+    }
+  ],
+  "dataVersion": 1
+}

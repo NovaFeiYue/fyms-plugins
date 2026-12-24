@@ -13,6 +13,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | 插件 | 用途 |
 | --- | --- |
 | 弹幕（兼容弹弹play） | 自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器 |
+| 豆瓣 | 从豆瓣取电影和剧集的中文名、别名、简介、评分和海报 |
 | 番组计划 | 从番组计划（Bangumi）取动画的中文名、简介、评分和海报 |
 | TVDB | 从 TheTVDB 取剧集的资料、海报和各季海报，要自己的 API 密钥 |
 | Fanart | 从 Fanart.tv 补充海报、背景图和各季海报，要自己的 API 密钥 |
