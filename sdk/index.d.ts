@@ -739,11 +739,15 @@ declare namespace Fyms {
     /** 成功的 id，已经是那个状态的也算。 */
     done: string[]
     failed?: MusicWriteFailed[]
+    /** 上游明确说太频繁时写，多久以后再来。写了以后，这次剩下的都不再发。旧版 FYMS 会忽略。 */
+    retryAfterMs?: number
   }
 
   interface MusicWriteFailed {
     id: string
     message: string
+    /** 时间不够等原因，这一项还没有发出去。FYMS 会接着再调一次，只带这些。旧版 FYMS 当成没有写成。 */
+    later?: boolean
   }
 
   interface MusicSearchArgs {
