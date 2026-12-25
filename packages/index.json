@@ -345,11 +345,21 @@
       "name": "WebDAV",
       "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
       "author": "FYMS",
-      "icon": "icons/fyms.webdav-1.0.2.png",
+      "icon": "icons/fyms.webdav-1.0.3.png",
       "provides": [
         "backup.target"
       ],
       "versions": [
+        {
+          "version": "1.0.3",
+          "host": ">=1.0",
+          "size": 19480,
+          "urls": [
+            "fyms.webdav-1.0.3.fyp"
+          ],
+          "sha256": "9044ef69b9653d1a90f9e6d95f3be4e0f36bef62bda092ea3b3e69a848996536",
+          "changelog": "- 有的网盘刚传完、刚改完名会先报 0 字节，过几秒才对，以前会当成坏文件删掉。现在隔 3 秒再看，最多等 30 秒，仍是 0 才算失败。"
+        },
         {
           "version": "1.0.2",
           "host": ">=1.0",
