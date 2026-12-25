@@ -39,11 +39,21 @@
       "name": "弹幕（兼容弹弹play）",
       "description": "自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器",
       "author": "FYMS",
-      "icon": "icons/fyms.dandanplay-1.0.3.png",
+      "icon": "icons/fyms.dandanplay-1.0.4.png",
       "provides": [
         "danmaku"
       ],
       "versions": [
+        {
+          "version": "1.0.4",
+          "host": ">=1.0",
+          "size": 31187,
+          "urls": [
+            "fyms.dandanplay-1.0.4.fyp"
+          ],
+          "sha256": "409e2f557a9c8a061364c46bf47ba2cfbcb29886ceabf7c9e56196b255fe674f",
+          "changelog": "- 用弹弹play 官方时，应用密钥只发给官方接口。取弹幕跳到加速地址时不再带上它。"
+        },
         {
           "version": "1.0.3",
           "host": ">=1.0",
@@ -197,11 +207,21 @@
       "name": "AI 模型（兼容 OpenAI）",
       "description": "连接 OpenAI 接口格式的大模型：各家云服务，或自己架的 Ollama、vLLM、LM Studio",
       "author": "FYMS",
-      "icon": "icons/fyms.openai-1.0.2.png",
+      "icon": "icons/fyms.openai-1.0.3.png",
       "provides": [
         "ai"
       ],
       "versions": [
+        {
+          "version": "1.0.3",
+          "host": ">=1.3",
+          "size": 18349,
+          "urls": [
+            "fyms.openai-1.0.3.fyp"
+          ],
+          "sha256": "d87cbd426c271255cab81023be8c0b124826f50154f88bf768defbc0913742bf",
+          "changelog": "- 服务商在错误说明里带上了密钥时，先去掉再显示。"
+        },
         {
           "version": "1.0.2",
           "host": ">=1.3",
@@ -229,11 +249,21 @@
       "name": "Navidrome（Subsonic）",
       "description": "把 Navidrome、Gonic、Airsonic 等支持 Subsonic 接口的音乐服务器接进 FYMS 的「音乐」",
       "author": "FYMS",
-      "icon": "icons/fyms.subsonic-1.0.1.png",
+      "icon": "icons/fyms.subsonic-1.0.2.png",
       "provides": [
         "music"
       ],
       "versions": [
+        {
+          "version": "1.0.2",
+          "host": ">=1.3",
+          "size": 42829,
+          "urls": [
+            "fyms.subsonic-1.0.2.fyp"
+          ],
+          "sha256": "c810f2113ba7dfff0b7a9108532692b0bc104cf592f2f0a6f686ec36efe177f0",
+          "changelog": "- 服务器的回答缺了歌曲列表时，算暂时取不到，不再当成空的歌单或专辑。"
+        },
         {
           "version": "1.0.1",
           "host": ">=1.3",
@@ -293,11 +323,21 @@
       "name": "WebDAV",
       "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
       "author": "FYMS",
-      "icon": "icons/fyms.webdav-1.0.1.png",
+      "icon": "icons/fyms.webdav-1.0.2.png",
       "provides": [
         "backup.target"
       ],
       "versions": [
+        {
+          "version": "1.0.2",
+          "host": ">=1.0",
+          "size": 18498,
+          "urls": [
+            "fyms.webdav-1.0.2.fyp"
+          ],
+          "sha256": "af0c8d5ef364c6e11fc76d9cba71784b45c35e177bfee701ee0a476c6706c140",
+          "changelog": "- 改名以后再核对一次文件大小。有的网盘改名说成功，留下的却是空文件，以前会当成新备份，旧的好备份可能被清理掉。\n- 空文件不再当成备份列出来。"
+        },
         {
           "version": "1.0.1",
           "host": ">=1.0",
