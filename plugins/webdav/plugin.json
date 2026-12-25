@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.webdav",
   "name": "WebDAV",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
   "author": "FYMS",
   "runtime": "js",
@@ -10,6 +10,7 @@
   "instances": "multiple",
   "provides": [{ "type": "backup.target", "api": 1, "options": {} }],
   "permissions": {},
+  "limits": { "buckets": { "settle": { "everyMs": 3000, "burst": 1 } } },
   "settings": [
     {
       "key": "url", "label": "WebDAV 地址", "type": "url", "required": true,

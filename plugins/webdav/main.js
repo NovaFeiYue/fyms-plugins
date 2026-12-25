@@ -4,6 +4,10 @@
 const NAME = /^fyms-[\w.-]+\.age$/
 const PART = '.part'
 
+// 有的网盘刚传完、刚改完名会先报 0 字节，过几秒才对。最多等这么久，还要给收尾留出时间。
+const SETTLE = 30000
+const SPARE = 8000
+
 function fail(code, message) {
   const error = new Error(message)
   error.code = code
@@ -32,7 +36,7 @@ function authorization() {
 
 function request(method, address, options) {
   const extra = options || {}
-  const response = http.fetch(address, { method, headers: { ...authorization(), ...extra.headers }, body: extra.body })
+  const response = http.fetch(address, { method, headers: { ...authorization(), ...extra.headers }, body: extra.body, bucket: extra.bucket })
   // 主程序会跟随跳转，但跳转后 PROPFIND、MKCOL 之类会变成 GET，结果不可信。让用户直接填跳转后的地址。
   if (method !== 'GET' && plain(response.url) !== plain(address)) {
     fail('invalid_config', '服务器把请求转到了 ' + String(response.url).replace(/[?#].*$/, '') + '，请把 WebDAV 地址改成转过去的那个')
@@ -70,8 +74,8 @@ function refuse(status, doing) {
 const PROPS = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>' +
   '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>'
 
-function propfind(address, depth) {
-  return request('PROPFIND', address, { headers: { Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' }, body: PROPS })
+function propfind(address, depth, bucket) {
+  return request('PROPFIND', address, { headers: { Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' }, body: PROPS, bucket })
 }
 
 // parseList 读 PROPFIND 的结果。主程序只有 HTML 解析：先去掉标签前缀（D:href → href），
@@ -117,12 +121,19 @@ function ensureFolder() {
 }
 
 // sizeOf 返回远端文件的大小，服务器没有给出时为 null。
-function sizeOf(name) {
-  const found = propfind(fileURL(name), '0')
+function sizeOf(name, bucket) {
+  const found = propfind(fileURL(name), '0', bucket)
   if (found.status === 404) fail('unavailable', '上传后在网盘上找不到文件，请稍后再试')
   if (found.status !== 207) refuse(found.status, '核对文件')
   const entry = parseList(found.body)[0]
   return entry ? entry.size : null
+}
+
+// settled 反复看一个地方，直到大小不是 0，或过了 until。插件里不能自己计时，隔多久看一次由清单里的限速桶 settle 管。
+function settled(look, until) {
+  let size = look()
+  while (size === 0 && Date.now() < until) size = look('settle')
+  return size
 }
 
 function discard(name) {
@@ -151,14 +162,15 @@ const target = {
     }
   },
 
-  putDone(q) {
+  putDone(q, ctx) {
+    const until = Math.min(Date.now() + SETTLE, ctx.deadlineMs - SPARE)
     const part = checked(q.name) + PART
     if (!succeeded(q.status)) {
       discard(part)
       if (!q.status) fail('unavailable', '没有传完')
       refuse(q.status, '上传')
     }
-    const size = sizeOf(part)
+    const size = settled((bucket) => sizeOf(part, bucket), until)
     if (size !== null && String(size) !== q.uploadId) {
       discard(part)
       fail('unavailable', '传上去的文件不完整：' + size + ' 字节，应为 ' + q.uploadId + ' 字节')
@@ -168,12 +180,15 @@ const target = {
       discard(part)
       refuse(moved.status, '改名')
     }
-    // 有的网盘改名说成功，留下的却是空文件。大小明确不对就算失败，旧备份才不会被它顶掉。
+    // 有的网盘改名说成功，留下的却是空文件。等过了大小仍不对就算失败，旧备份才不会被它顶掉。
     // 暂时还看不到、或没给大小的不算错：有的网盘要过几秒才列得出来，FYMS 清理旧备份前会再核对。
-    const kept = propfind(fileURL(q.name), '0'), entry = kept.status === 207 ? parseList(kept.body)[0] : null
-    if (entry && entry.size !== null && String(entry.size) !== q.uploadId) {
+    const kept = settled((bucket) => {
+      const found = propfind(fileURL(q.name), '0', bucket), entry = found.status === 207 ? parseList(found.body)[0] : null
+      return entry ? entry.size : null
+    }, until)
+    if (kept !== null && String(kept) !== q.uploadId) {
       discard(q.name)
-      fail('unavailable', '改名以后文件不完整：' + entry.size + ' 字节，应为 ' + q.uploadId + ' 字节')
+      fail('unavailable', '改名以后文件不完整：' + kept + ' 字节，应为 ' + q.uploadId + ' 字节')
     }
     return { ok: true, data: { remoteId: q.name } }
   },
