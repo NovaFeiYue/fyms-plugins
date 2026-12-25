@@ -20,6 +20,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | 短剧接口 | 让「在线媒体」能读取提供短剧 JSON 接口的站点，站点自己添加 |
 | AI 模型（兼容 OpenAI） | 接入大模型，用来翻译简介。各家云服务或自己架的 Ollama 都行。FYMS 要用 2026-12-24 18:57（UTC）以后的 nightly 镜像 |
 | WebDAV | 把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS |
+| Jellyfin 和 Emby | 浏览和播放自己服务器的音乐，支持专辑、歌手、歌单、封面和歌词 |
 | Navidrome（Subsonic） | 把自己的 Navidrome、Gonic、Airsonic 等音乐服务器接进「音乐」。FYMS 要用 2026-12-24 17:30（UTC）以后的 nightly 镜像 |
 
 ## 写插件
