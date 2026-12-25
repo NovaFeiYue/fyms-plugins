@@ -13,6 +13,9 @@ const MINUTE = 60 * 1000
 const COOL_BASE = 10 * MINUTE
 const COOL_MAX = 60 * MINUTE
 
+// 取详情时主接口只差这么久就有额度的，等一等再问，不换成没有简介的后备。
+const NEARLY = MINUTE / 10
+
 // 搜索建议连续几次为空，就用一部一定有的片问一次，看是不是被悄悄限流了。
 const SUSPICIOUS_EMPTIES = 5
 const KNOWN_TITLE = '肖申克的救赎'
@@ -71,6 +74,7 @@ function details(q, ctx) {
   const id = text(q.id)
   if (!id) return { ok: true, data: null }
   const round = newRound(q, ctx)
+  round.waitNearly = true
   const kind = q.media === 'series' ? 'tv' : 'movie'
   const steps = round.secondary ? [] : methodOrder().filter(method => READERS[method])
     .map(method => [method, method, () => READERS[method](kind, id, round)])
@@ -93,7 +97,7 @@ function newRound(q, ctx) {
   const secondary = !!q.secondary
   const patience = ctx.purpose === 'interactive' ? 8000 : 12000
   return {
-    secondary, missedMain: false, bucket: '',
+    secondary, missedMain: false, bucket: '', waitNearly: false,
     asked: false, // 有方式正常回答过
     waits: [],    // 没有额度的，还要等多久
     resumes: [],  // 冷却中的，什么时候恢复
@@ -129,11 +133,20 @@ function newRound(q, ctx) {
       return error
     },
 
+    // ask 在取详情时多一步：搜索刚用过主接口，两次之间要隔 5 秒，这时等几秒就好。
+    ask(address, options) {
+      try { return http.fetch(address, options) } catch (e) {
+        const nearly = this.waitNearly && !options.wait && e.code === 'rate_limited' && e.retryAfterMs <= NEARLY
+        if (!nearly || ctx.deadlineMs - Date.now() < e.retryAfterMs + 3000) throw e
+        return http.fetch(address, { ...options, wait: true })
+      }
+    },
+
     // fetch 发一个请求，返回正文。被拒绝时抛出的错误带 refused。
     fetch(address, headers) {
       const left = ctx.deadlineMs - Date.now() - 500
       if (left < 500) throw fail('unavailable', '豆瓣回应太慢，时间用完了')
-      const response = http.fetch(address, {
+      const response = this.ask(address, {
         headers, bucket: this.bucket, timeoutMs: Math.min(patience, left),
         // 只有识别时的搜索建议值得排队等额度，其余没有额度就换一种。
         wait: this.bucket === 'suggest' && !secondary,
