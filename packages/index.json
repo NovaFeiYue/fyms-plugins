@@ -45,6 +45,16 @@
       "author": "FYMS",
       "versions": [
         {
+          "version": "1.1.1",
+          "host": ">=1.1",
+          "size": 27583,
+          "urls": [
+            "fyms.douban-1.1.1.fyp"
+          ],
+          "sha256": "494c8581e25086a36b9afbc2f1fd4966376cfbc937db8cb8d5c78a18c21ce1a4",
+          "changelog": "- 几部片同时刮削时，改用网页接口的也能拿到完整的地区和海报。1.1.0 里后搜的会把先搜的盖掉。"
+        },
+        {
           "version": "1.1.0",
           "host": ">=1.1",
           "size": 27132,
