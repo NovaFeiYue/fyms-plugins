@@ -396,7 +396,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - **`ref.id` 只放上游不变的编号**，最长 128 个字节。隔几年只凭它也要能查详情、取歌词、取播放地址。省请求用的别的编号放进 `hint`，FYMS 会存着，以后原样交回；它可能没有，也可能是旧的。
 - **搜不到、没有歌词时返回空的列表**，不要抛 `not_found`。`not_found` 只表示上游明确说没有这一项了，歌会被标成已下架。
 - **歌手有译名、别名的，写进 `aliases`**，例如歌手是「周杰倫」、别名是 `["Jay Chou"]`。FYMS 认同一首歌时不分繁简，但不会自己猜译名：你给了，别的来源里写着 Jay Chou 的才对得上。歌曲、专辑的 `artists` 里每一位各写各的；`parseLink` 的 `list` 里写在每首歌上。要接口 1.3，旧版会忽略。
-- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 会原样给用户看，写清楚怎么办。
+- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 给管理员看（后台「试一试」和「最近的问题」），写清楚怎么办；观众只看到「这首歌暂时放不了」。
 - `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
 - 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。
 - `variants[].key` 要稳定：同一首歌同一个 `key` 必须是同一份内容，缓存靠它认。`variants[].cache` 写 `{ "store": "disk", "maxAgeSec": … }` 音频才会落盘。
