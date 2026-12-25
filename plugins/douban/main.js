@@ -17,7 +17,10 @@ const COOL_MAX = 60 * MINUTE
 const SUSPICIOUS_EMPTIES = 5
 const KNOWN_TITLE = '肖申克的救赎'
 
-const KEPT_FOUND = 100 // 记住最近搜到的这么多部，见 keepFound
+// 记住最近搜到的片子，见 keepFound。分开存成很多格，几部同时搜索时才不会互相盖掉。
+const FOUND_SLOTS = 64
+const FOUND_PER_SLOT = 6
+const FOUND_PER_SEARCH = 5
 
 definePlugin({
   metadata: {
@@ -244,7 +247,7 @@ function frodoFetch(path, query, round) {
 function frodoSearch(keyword, round) { return found(frodoFetch('/api/v2/search/movie', { q: keyword, count: '10' }, round).items) }
 
 function found(items) {
-  keepFound((items || []).map(item => item.target || {}).map(target => ({
+  keepFound((items || []).filter(isTitle).map(({ target }) => ({
     id: text(target.id), title: text(target.title), poster: largePoster(target.cover_url),
     // 形如「中国台湾 美国 / 剧情 武侠 / 李安 / 周润发」。
     countries: texts(text(target.card_subtitle).split(' / ')[0].split(' ')),
@@ -254,8 +257,11 @@ function found(items) {
 
 function frodoDetails(kind, id, round) { return toDetails(frodoFetch('/api/v2/' + kind + '/' + pathEscape(id), {}, round)) }
 
+// 搜索结果里还夹着片单和榜单，不要。
+function isTitle(item) { return (item.target_type === 'movie' || item.target_type === 'tv') && !!text((item.target || {}).id) }
+
 function toCandidates(items) {
-  return (items || []).filter(item => (item.target_type === 'movie' || item.target_type === 'tv') && text((item.target || {}).id)).map(item => ({
+  return (items || []).filter(isTitle).map(item => ({
     kind: item.target_type,
     providerId: text(item.target.id),
     title: text(item.target.title),
@@ -347,13 +353,16 @@ function suggest(keyword, round) {
 // keepFound 记住搜到的片名、海报和地区。只能用搜索建议取详情时，它不给海报，合拍片也只给第一个地区，从这里补，
 // 不用多发请求。两种搜索给的不一样，后搜到的没有时留着先前的。
 function keepFound(items) {
-  const old = remember('found', [])
-  const fresh = items.filter(item => item.id).map(item => {
-    const known = old.find(one => one.id === item.id) || {}
-    return { ...item, poster: item.poster || known.poster || '', countries: item.countries.length ? item.countries : known.countries || [] }
-  })
-  if (fresh.length) save('found', fresh.concat(old.filter(one => !fresh.some(item => item.id === one.id))).slice(0, KEPT_FOUND))
+  for (const item of items.filter(one => one.id).slice(0, FOUND_PER_SEARCH)) {
+    const slot = foundSlot(item.id)
+    const kept = remember(slot, [])
+    const known = kept.find(one => one.id === item.id) || {}
+    const next = { ...item, poster: item.poster || known.poster || '', countries: item.countries.length ? item.countries : known.countries || [] }
+    save(slot, [next, ...kept.filter(one => one.id !== item.id)].slice(0, FOUND_PER_SLOT))
+  }
 }
+
+function foundSlot(id) { return 'found:' + (Number(id) % FOUND_SLOTS || 0) }
 
 // largePoster 把搜索结果里的小图换成和详情一样大的那张，不认识的地址不要。
 function largePoster(address) {
@@ -363,7 +372,7 @@ function largePoster(address) {
 
 function abstractDetails(id, round) {
   const subject = parse(webFetch('/j/subject_abstract?subject_id=' + url.queryEscape(id), round)).subject || {}
-  const known = remember('found', []).find(item => item.id === id) || {}
+  const known = remember(foundSlot(id), []).find(item => item.id === id) || {}
   // 标题形如「肖申克的救赎 The Shawshank Redemption (1994)」，年份前面常有看不见的方向符号。
   const full = text(subject.title)
   const whole = full.replace(/[\u200e\s]*\(\d{4}\)\s*$/, '').trim() || full
