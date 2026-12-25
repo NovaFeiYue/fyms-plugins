@@ -205,6 +205,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 - 候选至少要有 `providerId` 和 `title`，没有 `providerId` 的会被丢掉。有 `originalTitle`、`aliases`、`year`、`externalIds` 会认得更准。是不是同一部由 FYMS 判断，插件把可能的几部都返回。
 - 影片资料至少要有 `title`。`premiered` 写成 `2024-05-01`，`rating` 是 0 到 10。全部字段见类型文件。
+- `countries` 是出品国家和地区，中文名、英文名、两位代码都认，例如 `["中国香港", "US"]`，由 FYMS 统一。旧版 FYMS 会忽略它，照样能装。
 - 编号和年份的类型要对：`providerId` 是文字，`year` 是整数。类型不对时整次返回都读不了，会当成出错。
 - `externalIds` 会用到的键有 `tmdb`、`imdb`、`tvdb`，还有别的刮削源的 `stableKey`。值都是文字。`tmdb` 只写数字，电影还是剧集按这次的 `media` 理解。
 - `secondary` 为真时只是给别的源补资料。一次搜索本来就要两三个请求的照常发，只为了补全字段的就省掉。
@@ -231,6 +232,21 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - `list` 只返回名字以 `fyms-` 开头、`.age` 结尾的文件。`modifiedAt` 是 Unix 毫秒，不知道写 0。
 
 用 `fp dev` 试跑 `put` 和 `open` 时，只显示插件给出的地址，不会真的收发文件。
+
+### 大模型 `ai` 第 1 版
+
+`options` 写 `{}`，清单的 `engines.host` 写 `>=1.3`。插件只负责把请求发给模型，把结果和用量拿回来；提示词、每天的上限、检查结果都由 FYMS 做。
+
+| 方法 | 参数 | 返回的 `data` |
+| --- | --- | --- |
+| `chat` | `{ messages: [{ role, content }], schema?, maxTokens, temperature }` | `{ text, model, usage: { input, output, cost? }, finish }` |
+| `models` | `{}` | `{ items: [{ id }] }`，给用户填设置时参考 |
+
+- `finish` 是 `stop`（说完了）、`length`（太长被截断）或 `refused`（模型或服务商拒绝回答）。**拒绝要用 `refused` 返回，不要抛错**：抛错会当成故障，暂停这份配置。
+- 有 `schema` 时，`text` 要是符合它的 JSON。模型不支持时，把要求写进提示词。
+- `usage` 按服务商给的填，没有就写 0，FYMS 会自己估计。`cost` 是这次花了多少钱，用户填过单价才算得出来，币种由用户定。
+- 有人在等时期限是 20 秒，后台任务是 120 秒。`http.fetch` 默认 30 秒就超时，要按 `ctx.deadlineMs` 设 `timeoutMs`。
+- 密钥不对返回 `auth_required`，余额不足返回 `forbidden`，模型名字不对返回 `invalid_config`：这几种会显示在工作台上，后台任务停下来等用户处理。
 
 ### 在线源 `source` 第 1 版
 
@@ -367,6 +383,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 - **`ref.id` 只放上游不变的编号**，最长 128 个字节。隔几年只凭它也要能查详情、取歌词、取播放地址。省请求用的别的编号放进 `hint`，FYMS 会存着，以后原样交回；它可能没有，也可能是旧的。
 - **搜不到、没有歌词时返回空的列表**，不要抛 `not_found`。`not_found` 只表示上游明确说没有这一项了，歌会被标成已下架。
+- **歌手有译名、别名的，写进 `aliases`**，例如歌手是「周杰倫」、别名是 `["Jay Chou"]`。FYMS 认同一首歌时不分繁简，但不会自己猜译名：你给了，别的来源里写着 Jay Chou 的才对得上。歌曲、专辑的 `artists` 里每一位各写各的；`parseLink` 的 `list` 里写在每首歌上。要接口 1.3，旧版会忽略。
 - **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 会原样给用户看，写清楚怎么办。
 - `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
 - 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。

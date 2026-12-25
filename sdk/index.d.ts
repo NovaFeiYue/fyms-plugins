@@ -15,6 +15,7 @@ declare namespace Fyms {
     source?: Source
     music?: Music
     account?: Account
+    ai?: Ai
   }
 
   // ---- 返回值和错误 ----
@@ -150,6 +151,8 @@ declare namespace Fyms {
     /** 0 到 10。 */
     rating?: number
     genres?: string[]
+    /** 出品国家和地区。中文名、英文名或两位代码都行，例如 ['中国大陆', 'US']。认不出的会忽略。 */
+    countries?: string[]
     studios?: string[]
     platforms?: string[]
     actors?: MetadataActor[]
@@ -225,6 +228,49 @@ declare namespace Fyms {
     /** 0xRRGGBB 对应的整数。 */
     color: number
     text: string
+  }
+
+  // ---- 大模型 ai，要接口 1.3 ----
+
+  interface Ai {
+    /** 问一次模型。提示词、限额和检查结果由 FYMS 做，这里只管发出去、把结果拿回来。 */
+    chat(q: AiChat, ctx: CallContext): Returns<AiAnswer>
+    /** 列出能用的模型，给用户参考。 */
+    models(q: {}, ctx: CallContext): Returns<{ items: AiModel[] }>
+  }
+
+  interface AiChat {
+    messages: AiMessage[]
+    /** 有时要求返回符合这份 JSON Schema 的 JSON，放在 text 里。 */
+    schema?: object
+    /** 最多回答多长，按用量单位（token）算。 */
+    maxTokens: number
+    temperature: number
+  }
+
+  interface AiMessage {
+    role: 'system' | 'user' | 'assistant'
+    content: string
+  }
+
+  interface AiAnswer {
+    text: string
+    /** 实际用的模型。 */
+    model: string
+    usage: AiUsage
+    /** stop：说完了；length：太长被截断；refused：模型或服务商拒绝回答。拒绝不要当成错误抛出，否则会被反复重试。 */
+    finish: 'stop' | 'length' | 'refused'
+  }
+
+  interface AiUsage {
+    input: number
+    output: number
+    /** 花了多少钱。用户填过单价才有。 */
+    cost?: number
+  }
+
+  interface AiModel {
+    id: string
   }
 
   // ---- 备份存放的地方 backup.target ----
@@ -475,6 +521,8 @@ declare namespace Fyms {
     name: string
     /** 不写是演唱。composer、lyricist、arranger、producer。 */
     role?: string
+    /** 同一位歌手的译名、别名，例如周杰倫的 Jay Chou。只用来认同一首歌，不显示。要接口 1.3。 */
+    aliases?: string[]
   }
 
   interface MusicAlbumRef {
@@ -661,6 +709,8 @@ declare namespace Fyms {
     album?: string
     durationMs?: number
     isrc?: string
+    /** artists 里这几位的译名、别名，放在一起，不分是哪一位的。只用来认同一首歌，不显示。要接口 1.3。 */
+    aliases?: string[]
   }
 
   /** ref：自己网站的内容。list：别的网站的歌单，只有歌名。写一种。 */
