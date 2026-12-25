@@ -17,6 +17,8 @@ const COOL_MAX = 60 * MINUTE
 const SUSPICIOUS_EMPTIES = 5
 const KNOWN_TITLE = '肖申克的救赎'
 
+const KEPT_FOUND = 100 // 记住最近搜到的这么多部，见 keepFound
+
 definePlugin({
   metadata: {
     search: (q, ctx) => search(q, ctx),
@@ -226,7 +228,7 @@ function rexxarFetch(path, round) {
 
 function rexxarSearch(keyword, round) {
   const body = rexxarFetch('/search/subjects?count=10&q=' + url.queryEscape(keyword) + '&type=movie', round)
-  return toCandidates(body.subjects && body.subjects.items)
+  return found(body.subjects && body.subjects.items)
 }
 
 function rexxarDetails(kind, id, round) { return toDetails(rexxarFetch('/' + kind + '/' + pathEscape(id), round)) }
@@ -239,7 +241,16 @@ function frodoFetch(path, query, round) {
   return parse(round.fetch(FRODO + path + '?' + search, { 'User-Agent': FRODO_AGENT }))
 }
 
-function frodoSearch(keyword, round) { return toCandidates(frodoFetch('/api/v2/search/movie', { q: keyword, count: '10' }, round).items) }
+function frodoSearch(keyword, round) { return found(frodoFetch('/api/v2/search/movie', { q: keyword, count: '10' }, round).items) }
+
+function found(items) {
+  keepFound((items || []).map(item => item.target || {}).map(target => ({
+    id: text(target.id), title: text(target.title), poster: largePoster(target.cover_url),
+    // 形如「中国台湾 美国 / 剧情 武侠 / 李安 / 周润发」。
+    countries: texts(text(target.card_subtitle).split(' / ')[0].split(' ')),
+  })))
+  return toCandidates(items)
+}
 
 function frodoDetails(kind, id, round) { return toDetails(frodoFetch('/api/v2/' + kind + '/' + pathEscape(id), {}, round)) }
 
@@ -267,6 +278,7 @@ function toDetails(body) {
     premiered: (/^\d{4}-\d{2}-\d{2}/.exec(released) || [])[0], // 有的只写「2024(中国大陆)」，没有日期
     rating: positive((body.rating || {}).value),
     genres: texts(body.genres),
+    countries: texts(body.countries),
     posterUrls: poster ? [poster] : [],
     directors: names(body.directors),
     actors: toActors(body.actors),
@@ -321,6 +333,7 @@ function remember(key, fallback) {
 function suggest(keyword, round) {
   const body = parse(webFetch('/j/subject_suggest?q=' + url.queryEscape(keyword), round))
   if (!Array.isArray(body)) throw unreadable()
+  keepFound(body.map(item => ({ id: text(item.id), title: text(item.title), poster: largePoster(item.img), countries: [] })))
   return body.filter(item => text(item.id)).map(item => ({
     kind: text(item.episode) ? 'tv' : item.type === 'movie' ? 'movie' : '',
     providerId: text(item.id),
@@ -331,13 +344,45 @@ function suggest(keyword, round) {
   }))
 }
 
+// keepFound 记住搜到的片名、海报和地区。只能用搜索建议取详情时，它不给海报，合拍片也只给第一个地区，从这里补，
+// 不用多发请求。两种搜索给的不一样，后搜到的没有时留着先前的。
+function keepFound(items) {
+  const old = remember('found', [])
+  const fresh = items.filter(item => item.id).map(item => {
+    const known = old.find(one => one.id === item.id) || {}
+    return { ...item, poster: item.poster || known.poster || '', countries: item.countries.length ? item.countries : known.countries || [] }
+  })
+  if (fresh.length) save('found', fresh.concat(old.filter(one => !fresh.some(item => item.id === one.id))).slice(0, KEPT_FOUND))
+}
+
+// largePoster 把搜索结果里的小图换成和详情一样大的那张，不认识的地址不要。
+function largePoster(address) {
+  const [, server, name] = /^https:\/\/[a-z]+(\d)[\w-]*\.doubanio\.com\/.*\/public\/(p\d+\.\w+)/.exec(text(address)) || []
+  return name ? 'https://img' + server + '.doubanio.com/view/photo/m_ratio_poster/public/' + name : ''
+}
+
 function abstractDetails(id, round) {
   const subject = parse(webFetch('/j/subject_abstract?subject_id=' + url.queryEscape(id), round)).subject || {}
+  const known = remember('found', []).find(item => item.id === id) || {}
   // 标题形如「肖申克的救赎 The Shawshank Redemption (1994)」，年份前面常有看不见的方向符号。
   const full = text(subject.title)
-  const [title, originalTitle] = splitTitle(full.replace(/[\u200e\s]*\(\d{4}\)\s*$/, '').trim() || full)
-  const poster = text((subject.pic || {}).large)
-  return { title, originalTitle, overview: text(subject.short_description), year: yearOf(subject.release_year), posterUrls: poster ? [poster] : [] }
+  const whole = full.replace(/[\u200e\s]*\(\d{4}\)\s*$/, '').trim() || full
+  // 原名是繁体时看不出从哪里拆，如「海角七号 海角七號」，用搜到的片名认。
+  const [title, originalTitle] = known.title && whole.startsWith(known.title + ' ') ? [known.title, whole.slice(known.title.length + 1).trim()] : splitTitle(whole)
+  const poster = text((subject.pic || {}).large) || known.poster
+  const countries = known.countries || []
+  return {
+    title,
+    originalTitle,
+    overview: text(subject.short_description), // 现在都不给了
+    year: yearOf(subject.release_year),
+    rating: positive(subject.rate),
+    genres: texts(subject.types),
+    countries: countries.length ? countries : texts([subject.region]),
+    posterUrls: poster ? [poster] : [],
+    directors: texts(subject.directors),
+    actors: toActors(texts(subject.actors).map(name => ({ name }))),
+  }
 }
 
 // splitTitle 在第一个「空格加拉丁字母」处拆开中文名和原名。前半段没有汉字就不拆。
@@ -365,6 +410,7 @@ function pageDetails(id, round) {
     premiered: released,
     rating: positive((body.aggregateRating || {}).ratingValue),
     genres: texts(body.genre),
+    countries: texts(inPage(/制片国家\/地区:<\/span>\s*([^<\n]+)/).split('/')),
     posterUrls: texts([].concat(body.image || [])),
     directors: names(body.director),
     actors: toActors(body.actor),
