@@ -224,7 +224,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - 不用自己缓存搜索结果：FYMS 会记 7 天，没有结果的记 1 天。
 - `probe` 用一部一定有的片子查一次，返回查到了没有。连续很多次没有结果时，FYMS 用它判断是真没有，还是被网站拦了。
 - `lookup` 把 `kind` 这种编号换成自己的编号，换不到时 `id` 返回空。返回的编号会原样传给 `get`。
-- `status` 给有几种请求方式、会分别暂停的源用。只能读 `store`，不能联网。`coolUntil` 是 Unix 毫秒，写到什么时候为止，不要写还剩多久：结果会存 30 秒。
+- `status` 给有几种请求方式、会分别暂停的源用。只能读 `store`，写和删会抛 `forbidden`，也不能联网。`coolUntil` 是 Unix 毫秒，写到什么时候为止，不要写还剩多久：结果会存 30 秒。
 
 ### 备份存放的地方 `backup.target` 第 1 版
 
@@ -400,6 +400,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - **歌手有译名、别名的，写进 `aliases`**，例如歌手是「周杰倫」、别名是 `["Jay Chou"]`。FYMS 认同一首歌时不分繁简，但不会自己猜译名：你给了，别的来源里写着 Jay Chou 的才对得上。歌曲、专辑的 `artists` 里每一位各写各的；`parseLink` 的 `list` 里写在每首歌上。要接口 1.3，旧版会忽略。
 - **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 给管理员看（后台「试一试」和「最近的问题」），写清楚怎么办；观众只看到「这首歌暂时放不了」。
 - `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
+- **写操作一次最多 50 项，要在时限内返回**。来不及发的，在 `failed` 里写 `{ id, message, later: true }`，FYMS 会接着再调一次，只带这些；一项都没有写成时不再调。上游说太频繁时，另外写 `retryAfterMs`（和 `done` 同级），FYMS 就停下，这次剩下的都不再发。`later` 只能用在确实没有发出去的项上：FYMS 不重试可能已经写成的。旧版 FYMS 会忽略这两个字段，把它们当成没有写成。
 - 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。
 - `variants[].key` 要稳定：同一首歌同一个 `key` 必须是同一份内容，缓存靠它认。`variants[].cache` 写 `{ "store": "disk", "maxAgeSec": … }` 音频才会落盘。
 - 逐字歌词用 `lines`，每个字的 `startMs` 从歌曲开头算起。普通歌词直接给 `lrc`。
@@ -464,7 +465,7 @@ const response = http.fetch('https://api.example.com/items', {
 - 默认的 `User-Agent` 是一个普通的浏览器。网站要求写明自己是谁时，在 `headers` 里设 `User-Agent`。
 - 返回的 `headers` 的名字是标准写法，例如 `response.headers['Content-Type']`。
 - 取图片等二进制内容时写 `encoding: 'base64'`，得到 base64 文字；写 `encoding: 'bytes'` 得到 `Uint8Array`。`body` 也可以直接给 `Uint8Array`。后两样要接口 1.2。
-- 默认跟随跳转。写 `redirect: 'manual'` 时原样返回 3xx，自己读 `Location` 和 `Set-Cookie`，要接口 1.2。
+- 默认跟随跳转。跳到别的网站（域名或端口不同，或从 https 到 http）时，只带 `Accept`、`User-Agent`、`Range`、`Content-Type`、你自己写的 `Referer` 这类说明内容的请求头，`Authorization`、`Cookie`、`X-API-Key` 等都不带。写 `redirect: 'manual'` 时原样返回 3xx，自己读 `Location` 和 `Set-Cookie`，要接口 1.2。
 - `bucket` 指定用哪个限速桶，默认排队等。写 `wait: false` 时轮不到就抛 `rate_limited`。
 
 抛出的错误有 `code`、`message`，多数还有 `reason`：
