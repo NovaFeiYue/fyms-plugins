@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.bangumi",
   "name": "番组计划",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "从番组计划（Bangumi）取动画的中文名、简介、评分和海报",
   "author": "FYMS",
   "homepage": "https://bgm.tv",

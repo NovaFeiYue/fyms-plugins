@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.dandanplay",
   "name": "弹幕（兼容弹弹play）",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器",
   "author": "FYMS",
   "homepage": "https://www.dandanplay.com",

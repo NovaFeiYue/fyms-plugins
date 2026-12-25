@@ -36,6 +36,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 | `sdk/` | 类型文件，编辑器用来提示 |
 | `templates/` | 弹幕、刮削源、备份、在线源四个模板，带样例数据 |
 | `docs/` | 文档 |
+| `icons/` | 官方插件和模板的图标：SVG 源文件，和转成 `icon.png` 的脚本 |
 | `plugins/` | 插件源码，每个目录一个 |
 | `packages/` | 已发布的安装包和索引，由自动发布生成，不要手改 |
 
@@ -44,7 +45,7 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 ## 往这里加插件
 
 1. 照着[十分钟写一个插件](./docs/quickstart.md)写好，放在 `plugins/目录名/`。
-2. 写好 `README.md` 和 `CHANGELOG.md`，给用户看。
+2. 写好 `README.md` 和 `CHANGELOG.md`，给用户看。画一个 `icon.png`，要求见[接口参考](./docs/api.md#图标)。
 3. 提一个 PR。检查会核对清单、语法、方法和版本号。
 4. 合并后自动打包、更新索引，几分钟后用户就能看到。
 

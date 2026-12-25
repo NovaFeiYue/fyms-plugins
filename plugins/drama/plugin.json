@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.drama",
   "name": "短剧接口",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "读取提供短剧 JSON 接口的站点：目录、搜索、分集和播放地址",
   "author": "FYMS",
   "runtime": "js",

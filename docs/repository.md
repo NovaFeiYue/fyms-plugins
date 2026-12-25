@@ -14,7 +14,7 @@ fp pack plugins/my-danmaku -o dist
 fp index dist -name "我的插件"
 ```
 
-`dist/index.json` 就生成好了。名字、说明、更新记录都从安装包里取，不用手写。把整个 `dist` 目录放到网上，用户要添加的地址就是 `index.json` 的地址。
+`dist/index.json` 和 `dist/icons/` 就生成好了。名字、说明、图标、更新记录都从安装包里取，不用手写。把整个 `dist` 目录放到网上，用户要添加的地址就是 `index.json` 的地址。
 
 - 旧版本的包尽量留着：用户装着旧版 FYMS 时，会装它能用的最高版本。
 - 安装包和索引不在同一个地方时，加 `-base https://files.example.com/plugins`，索引里就写完整地址。
@@ -32,6 +32,8 @@ fp index dist -name "我的插件"
       "name": "我的弹幕",
       "description": "一句话说明",
       "author": "张三",
+      "icon": "icons/zhangsan.danmaku-1.1.0.png",
+      "provides": ["danmaku"],
       "versions": [
         {
           "version": "1.1.0",
@@ -49,12 +51,15 @@ fp index dist -name "我的插件"
 
 | 字段 | 说明 |
 | --- | --- |
+| `icon` | 可以不写。没安装时显示的图标，要和索引在同一个网站，要求与[安装包里的](./api.md#图标)相同。由 FYMS 的服务端取回保存，用户的浏览器不会访问你的仓库 |
+| `provides` | 可以不写。接了哪些扩展点，用来分类 |
+| `replacedBy` | 可以不写。接替它的插件的 `id`，来自清单。接替的那个装得上时，「发现」里不再列出它。只对你自己仓库里的插件有效 |
 | `host` | 与清单的 `engines.host` 相同。FYMS 只挑自己能用的最高版本 |
 | `urls` | 按顺序尝试，最多 5 个。可以写相对索引的地址，也可以是别的网站的完整地址 |
 | `sha256` | 用来发现下载不完整。不写就不核对 |
 | `changelog` | 显示在升级提示里 |
 
-索引不超过 2 MB，安装包不超过 5 MB，30 秒内要下载完。某个插件或版本写得不对时只跳过它，不影响别的。
+索引不超过 2 MB，安装包不超过 5 MB，30 秒内要下载完。某个插件或版本写得不对时只跳过它，不影响别的。一个仓库的图标合计不超过 8 MB，超过的显示默认图标。
 
 ## 用户那边会怎样
 

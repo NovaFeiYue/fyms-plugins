@@ -49,6 +49,8 @@ cp -r templates/danmaku plugins/my-danmaku
 - `name`、`description`、`author`：显示给用户看。
 - `permissions.http`：要访问哪些网站，写上原因。没写的网站访问不了。用户在 `url` 类设置里填的地址不用写。
 
+再把 `icon.png` 换成自己的图标，要求见[接口参考](./api.md#图标)。
+
 ## 3. 试跑
 
 模板的 `sample/` 里有样例数据。开一个窗口，把它放到本机的 8000 端口：

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.tvdb",
   "name": "TVDB",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "从 TheTVDB 取剧集的资料、海报和各季海报",
   "author": "FYMS",
   "homepage": "https://thetvdb.com",
