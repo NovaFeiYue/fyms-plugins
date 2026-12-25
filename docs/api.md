@@ -366,6 +366,8 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 `auth` 写 `none` 的方法，FYMS 调用时不带账号，结果可以给所有人共用。不登录也能用的尽量写 `none`。
 
+**账号私密的歌单不能给别人看**：`get`、`children`、`parseLink` 写 `optional` 时，看不了账号个人内容的人打开歌单，FYMS 不带账号来问，`credential` 是 `null`。这时上游说私密、没有或要登录都行，抛 `forbidden`、`not_found` 或 `auth_required`，FYMS 不会把歌单标成已下架。写 `required` 的总是带着账号，插件要自己保证不返回私密的歌单，所以能写 `optional` 就不要写 `required`。
+
 封面和音频由 FYMS 按清单里的网站许可去取，它们的域名也要写进 `permissions.http`。
 
 封面的地址会存进数据库，不能带登录信息。取图要登录的，`cover.url` 里只放不带登录信息、以后也不变的地址，再写 `image` 方法：FYMS 下载之前用它换成真正能取的地址，只用这一次，不会存。要接口 1.3。

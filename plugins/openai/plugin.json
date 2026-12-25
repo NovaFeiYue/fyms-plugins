@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.openai",
   "name": "AI 模型（兼容 OpenAI）",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "连接 OpenAI 接口格式的大模型：各家云服务，或自己架的 Ollama、vLLM、LM Studio",
   "author": "FYMS",
   "runtime": "js",

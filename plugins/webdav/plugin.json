@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.webdav",
   "name": "WebDAV",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
   "author": "FYMS",
   "runtime": "js",

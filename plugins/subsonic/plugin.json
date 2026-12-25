@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.subsonic",
   "name": "Navidrome（Subsonic）",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "把 Navidrome、Gonic、Airsonic 等支持 Subsonic 接口的音乐服务器接进 FYMS 的「音乐」",
   "author": "FYMS",
   "homepage": "https://opensubsonic.netlify.app",

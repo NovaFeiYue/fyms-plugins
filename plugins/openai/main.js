@@ -24,8 +24,13 @@ function call(method, path, body, ctx) {
 // problem 取出服务商给的错误，各家放的位置不一样。
 function problem(data) {
   const error = (data && data.error) || {}
-  if (typeof error === 'string') return { code: '', message: error }
-  return { code: String(error.code || error.type || ''), message: String(error.message || (data && data.message) || '') }
+  if (typeof error === 'string') return { code: '', message: hide(error) }
+  return { code: String(error.code || error.type || ''), message: hide(String(error.message || (data && data.message) || '')) }
+}
+
+// hide 去掉错误说明里的密钥。要在截短之前做：截成半截以后，FYMS 的打码就认不出来了。
+function hide(text) {
+  return config.api_key ? text.split(config.api_key).join('***') : text
 }
 
 function refused(status, error) {

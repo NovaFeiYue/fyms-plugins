@@ -248,10 +248,16 @@ function match(q) {
 
 // ---- 详情和子项 ----
 
-function songOf(id) { return ask('getSong', { id }).song || {} }
-function albumOf(id) { return ask('getAlbum', { id }).album || {} }
-function artistOf(id) { return ask('getArtist', { id }).artist || {} }
-function playlistOf(id) { return ask('getPlaylist', { id }).playlist || {} }
+function songOf(id) { return whole(ask('getSong', { id }).song) }
+function albumOf(id) { return whole(ask('getAlbum', { id }).album, 'song') }
+function artistOf(id) { return whole(ask('getArtist', { id }).artist) }
+function playlistOf(id) { return whole(ask('getPlaylist', { id }).playlist, 'entry') }
+
+// whole 核对给全了没有。空的歌单可以不写 entry，但写着有歌却没有给的是回答残缺，不能当成空的。
+function whole(item, songs) {
+  if (!item || typeof item !== 'object' || songs && Number(item.songCount) > 0 && !list(item[songs]).length) throw fail('unavailable', '回答缺了一部分，稍后再试')
+  return item
+}
 
 // notes 去掉简介里的标签和「在 Last.fm 上查看更多」。
 function notes(value) {

@@ -168,6 +168,13 @@ const target = {
       discard(part)
       refuse(moved.status, '改名')
     }
+    // 有的网盘改名说成功，留下的却是空文件。大小明确不对就算失败，旧备份才不会被它顶掉。
+    // 暂时还看不到、或没给大小的不算错：有的网盘要过几秒才列得出来，FYMS 清理旧备份前会再核对。
+    const kept = propfind(fileURL(q.name), '0'), entry = kept.status === 207 ? parseList(kept.body)[0] : null
+    if (entry && entry.size !== null && String(entry.size) !== q.uploadId) {
+      discard(q.name)
+      fail('unavailable', '改名以后文件不完整：' + entry.size + ' 字节，应为 ' + q.uploadId + ' 字节')
+    }
     return { ok: true, data: { remoteId: q.name } }
   },
 
@@ -175,7 +182,8 @@ const target = {
     const found = propfind(folderURL(), '1')
     if (found.status === 404) return { ok: true, data: { items: [] } } // 还没有备份过
     if (found.status !== 207) refuse(found.status, '列目录')
-    const items = parseList(found.body).filter((entry) => !entry.folder && NAME.test(entry.name))
+    // 空文件不是备份，不列出来，否则会占掉一个保留的位置。没给大小的写 0，表示不知道。
+    const items = parseList(found.body).filter((entry) => !entry.folder && NAME.test(entry.name) && entry.size !== 0)
       .map((entry) => ({ remoteId: entry.name, name: entry.name, size: entry.size || 0, modifiedAt: entry.modifiedAt }))
     return { ok: true, data: { items } }
   },

@@ -43,12 +43,19 @@ function notDandan() { return fail('unavailable', '服务器返回的不是弹�
 
 // request 返回响应的正文。
 function request(path) {
-  const headers = { Accept: 'application/json' }
+  const plain = { Accept: 'application/json' }, headers = { ...plain }, options = { headers, bucket: 'api' }
   if (config.source !== 'server') {
+    options.redirect = 'manual'
     headers['X-AppId'] = config.app_id.trim()
     headers['X-AppSecret'] = config.app_secret.trim()
   }
-  const response = http.fetch(baseURL() + '/api/v2/' + path, { headers, bucket: 'api' })
+  let address = baseURL() + '/api/v2/' + path, response = http.fetch(address, options)
+  // 官方取弹幕时会跳到加速地址。自己一跳一跳跟：密钥只发给官方接口，跳到别的域名就不带。
+  for (let hop = 0; options.redirect && hop < 3 && response.status >= 300 && response.status < 400 && response.headers.Location; hop++) {
+    address = url.resolve(address, response.headers.Location)
+    if (!/^https:/i.test(address)) break
+    response = http.fetch(address, { headers: address.startsWith(OFFICIAL + '/') ? headers : plain, redirect: 'manual' })
+  }
   if (response.status !== 200) throw statusError(response)
   return response.body
 }
