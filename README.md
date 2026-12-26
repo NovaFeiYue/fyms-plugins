@@ -1,6 +1,6 @@
 # FYMS 插件
 
-[FYMS](https://hub.docker.com/r/novafeiyue/fyms) 的官方插件仓库，也是写插件的起点：类型文件、模板和文档都在这里。
+[FYMS](https://novafeiyue.github.io/) 的官方插件仓库，也是写插件的起点：类型文件、模板和文档都在这里。
 
 ## 使用插件
 
