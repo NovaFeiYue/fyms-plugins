@@ -11,20 +11,18 @@
 先定义一个短命令，后面都用它：
 
 ```bash
-fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work renzhengfei/fyms:sha-13bc59a plugin "$@"; }
+fp() { docker run --rm -it --user "$(id -u):$(id -g)" --network host -v "$PWD:/work" -w /work novafeiyue/fyms:sha-c8dc967@sha256:cef7f3e3c90b2451de2777af5032c3e2e0d605afc76ebd2845b5632a8a04226b plugin "$@"; }
 ```
 
 Windows 的 PowerShell 写成：
 
 ```powershell
-function fp { docker run --rm -it -v "${PWD}:/work" -w /work renzhengfei/fyms:sha-13bc59a plugin @args }
+function fp { docker run --rm -it -v "${PWD}:/work" -w /work novafeiyue/fyms:sha-c8dc967@sha256:cef7f3e3c90b2451de2777af5032c3e2e0d605afc76ebd2845b5632a8a04226b plugin @args }
 ```
 
 运行 `fp help`，看到「用法：fyms plugin」就是装对了。
 
-这里写的是固定的标签，因为正式版（1.9.0 和更早的）还没有 `plugin` 命令。本仓库自动检查默认用的也是它，写在 `.github/config.sh` 里。
-
-这个镜像还不会核对[多种语言](./api.md#多种语言)的译文，只会提醒不认识 `i18n`，不算出错。要等下一个公开镜像才能检查。
+示例和仓库的自动检查用的是同一个镜像，配置在 `.github/config.sh` 里。`@sha256:` 后面是多平台镜像的摘要，即使标签指向了新版本，拉取的仍是这里指定的版本。
 
 ## 1. 复制模板
 
