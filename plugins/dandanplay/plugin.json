@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.dandanplay",
   "name": "弹幕（兼容弹弹play）",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "自动找弹幕。来源可以是弹弹play 官方，也可以是兼容它接口的服务器",
   "author": "FYMS",
   "homepage": "https://www.dandanplay.com",
@@ -54,5 +54,88 @@
       "showWhen": { "key": "source", "equals": "server" }
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "彈幕（相容彈彈play）",
+      "description": "自動找彈幕。來源可以是彈彈play 官方，也可以是相容它 API 的伺服器",
+      "settings": {
+        "source": {
+          "label": "彈幕來源",
+          "help": "官方來源的資料來自「彈彈play開放彈幕網路」（www.dandanplay.com），未經彈彈play 授權禁止用於商業用途，包括向使用者收費的服務。相容的伺服器是你自己或別人架設的，能不能用由你判斷。",
+          "options": { "official": "彈彈play 官方", "server": "相容的伺服器" }
+        },
+        "app_id": { "label": "應用編號（AppId）", "help": "在 dev.dandanplay.com 註冊並建立應用，審核通過後得到。每個 FYMS 用自己的編號，額度不共用。" },
+        "app_secret": { "label": "應用金鑰（AppSecret）", "help": "同一個應用有兩個金鑰，填任意一個。" },
+        "server_url": {
+          "label": "伺服器網址",
+          "help": "提供彈彈play 相容 API 的伺服器，例如 danmu_api、misaka_danmu_server。末尾帶不帶 /api/v2 都可以。區域網路位址要先在「權限」裡開啟「允許存取區域網路」。",
+          "placeholder": "https://danmu.example.com/存取權杖"
+        }
+      },
+      "permissions": { "http": ["來源選「彈彈play 官方」時，搜尋作品和取彈幕"] },
+      "messages": {
+        "not_dandan": "伺服器傳回的不是彈彈play API 的內容，請檢查網址",
+        "no_credentials": "沒有帶上應用編號和金鑰",
+        "bad_app_id": "應用編號不對，或應用還沒有通過審核",
+        "bad_secret": "應用金鑰不對",
+        "mismatch": "應用編號和金鑰對不上",
+        "clock": "伺服器時間不準，請校準後再試",
+        "not_found": "沒有找到",
+        "quota": "彈彈play 的呼叫次數用完了或太頻繁",
+        "because": "{said}：{reason}",
+        "refused": "伺服器拒絕存取（{status}）",
+        "refused_guess": "伺服器拒絕存取（{status}），可能是存取權杖不對，或伺服器的 IP 被封鎖",
+        "bad_status": "伺服器傳回 {status}",
+        "no_reason": "沒有說明原因",
+        "api_error": "彈彈play 傳回錯誤：{reason}",
+        "no_work": "沒有找到這部作品",
+        "episode_gone": "來源那邊沒有這一集了",
+        "connected_empty": "連線正常，但沒有搜尋到測試用的《葬送的芙莉蓮》，這個伺服器可能還沒有設定好彈幕來源",
+        "connected": "連線正常，搜到 {count} 部作品"
+      }
+    },
+    "en": {
+      "name": "Danmaku (dandanplay API)",
+      "description": "Finds danmaku automatically, from dandanplay itself or any server with a compatible API",
+      "settings": {
+        "source": {
+          "label": "Danmaku source",
+          "help": "Data from the official source comes from the dandanplay Open Danmaku Network (www.dandanplay.com). Commercial use without permission from dandanplay is prohibited, including services that charge users. Compatible servers are run by you or others. Whether you may use them is up to you.",
+          "options": { "official": "dandanplay (official)", "server": "Compatible server" }
+        },
+        "app_id": {
+          "label": "App ID",
+          "help": "Register at dev.dandanplay.com and create an app. You get the ID after approval. Each FYMS uses its own, and quotas aren’t shared."
+        },
+        "app_secret": { "label": "App secret", "help": "Each app has two secrets. Enter either one." },
+        "server_url": {
+          "label": "Server URL",
+          "placeholder": "https://danmu.example.com/access-token",
+          "help": "A server with a dandanplay-compatible API, such as danmu_api or misaka_danmu_server. It works with or without /api/v2 at the end. For local addresses, turn on Allow local network access under Permissions first."
+        }
+      },
+      "permissions": { "http": ["Search titles and get danmaku when the source is dandanplay (official)"] },
+      "messages": {
+        "not_dandan": "The server didn’t return a dandanplay API response. Check the URL.",
+        "no_credentials": "The app ID and secret weren’t sent",
+        "bad_app_id": "The app ID is incorrect, or the app hasn’t been approved yet",
+        "bad_secret": "The app secret is incorrect",
+        "mismatch": "The app ID and secret don’t match",
+        "clock": "The server clock is off. Correct it and try again.",
+        "not_found": "Not found",
+        "quota": "The dandanplay quota is used up or requests are too frequent",
+        "because": "{said}: {reason}",
+        "refused": "The server refused access ({status})",
+        "refused_guess": "The server refused access ({status}). The access token may be wrong, or this server’s IP may be blocked.",
+        "bad_status": "The server returned {status}",
+        "no_reason": "No reason given",
+        "api_error": "dandanplay returned an error: {reason}",
+        "no_work": "This title wasn’t found",
+        "episode_gone": "The source no longer has this episode",
+        "connected_empty": "Connected, but the test search for Frieren: Beyond Journey’s End found nothing. This server may not have a danmaku source set up yet.",
+        "connected": "Connected. Found {count} {count|title|titles}."
+      }
+    }
+  }
 }

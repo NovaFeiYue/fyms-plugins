@@ -22,5 +22,45 @@
       "help": "列出影片资料的 JSON 文件，格式见插件说明。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "中繼資料來源範本",
+      "description": "從你自己的片單檔案裡取得影片資料",
+      "settings": {
+        "catalog": {
+          "label": "片單網址",
+          "help": "列出影片資料的 JSON 檔案，格式見外掛說明。"
+        }
+      },
+      "provides": {
+        "metadata": "我的片單"
+      },
+      "messages": {
+        "no_title": "片單裡沒有這部",
+        "connected": "連線正常，片單裡有 {count} 部",
+        "bad_status": "伺服器傳回 {status}",
+        "not_catalog": "這個網址傳回的不是片單檔案，請檢查網址"
+      }
+    },
+    "en": {
+      "name": "Metadata template",
+      "description": "Gets title details from a list you maintain",
+      "settings": {
+        "catalog": {
+          "label": "List URL",
+          "help": "A JSON file with title details. See the plugin guide for the format."
+        }
+      },
+      "provides": {
+        "metadata": "My list"
+      },
+      "messages": {
+        "no_title": "This title isn’t in the list",
+        "connected": "Connected. The list has {count} {count|title|titles}.",
+        "bad_status": "The server returned {status}",
+        "not_catalog": "This address didn’t return a list file. Check the URL."
+      }
+    }
+  }
 }

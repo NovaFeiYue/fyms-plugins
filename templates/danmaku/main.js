@@ -1,6 +1,10 @@
 /// <reference path="../../sdk/index.d.ts" />
 // 弹幕模板：从一份目录文件里找作品，弹幕是 B 站的 XML 格式。换成你自己的来源时，主要改 loadCatalog 和 fetch。
 
+// 旧版 FYMS 没有 fyms，只显示原文。
+/** @type {Fyms.Texts['t']} */
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => String(values[name])) : fyms.t
+
 definePlugin({
   danmaku: {
     // 自动匹配：片名、季号、集号都对上才返回，拿不准就返回空列表。
@@ -23,7 +27,7 @@ definePlugin({
 
     episodes(q) {
       const work = loadCatalog().find(item => item.id === q.workId)
-      if (!work) throw failure('not_found', '目录里没有这部作品')
+      if (!work) throw failure('not_found', t('no_work', '目录里没有这部作品'))
       return { ok: true, data: { items: toEpisodes(work) } }
     },
 
@@ -38,7 +42,7 @@ definePlugin({
   },
 
   test() {
-    return { ok: true, data: { message: '连接正常，目录里有 ' + loadCatalog(true).length + ' 部作品' } }
+    return { ok: true, data: { message: t('connected', '连接正常，目录里有 {count} 部作品', { count: loadCatalog(true).length }) } }
   },
 })
 
@@ -59,7 +63,7 @@ function loadCatalog(refresh) {
   try { works = JSON.parse(download(config.catalog)).works } catch (e) {
     if (e.code) throw e
   }
-  if (!Array.isArray(works)) throw failure('invalid_config', '这个地址返回的不是目录文件，请检查地址')
+  if (!Array.isArray(works)) throw failure('invalid_config', t('not_catalog', '这个地址返回的不是目录文件，请检查地址'))
   store.set(key, works, 600)
   return works
 }
@@ -75,9 +79,9 @@ function toEpisodes(work) {
 function download(address) {
   const response = http.fetch(address)
   if (response.status === 200) return response.body
-  if (response.status === 404) throw failure('not_found', '服务器上没有这个文件')
-  if (response.status === 401 || response.status === 403) throw failure('forbidden', '服务器拒绝访问')
-  throw failure('unavailable', '服务器返回 ' + response.status)
+  if (response.status === 404) throw failure('not_found', t('no_file', '服务器上没有这个文件'))
+  if (response.status === 401 || response.status === 403) throw failure('forbidden', t('refused', '服务器拒绝访问'))
+  throw failure('unavailable', t('bad_status', '服务器返回 {status}', { status: response.status }))
 }
 
 /** @param {Fyms.ErrorCode} code @param {string} message */

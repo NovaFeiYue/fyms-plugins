@@ -1,4 +1,8 @@
 // Fanart 只提供图片，不参与识别。电影按 TMDB 编号取，剧集按 TVDB 编号取。
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const API = 'https://webservice.fanart.tv/v3'
 const AGENT = 'fyms' // 不写的话，运行时默认用浏览器的
 
@@ -11,8 +15,8 @@ definePlugin({
     probe: () => ({ ok: true, data: { hit: !!images('movie', 'tmdb:278') } }),
   },
   test() {
-    if (!images('movie', 'tmdb:278')) throw fail('unavailable', '连上了，但取不到「肖申克的救赎」的图片')
-    return { ok: true, data: { message: '连接正常，密钥可用' } }
+    if (!images('movie', 'tmdb:278')) throw fail('unavailable', t('probe_empty', '连上了，但取不到「肖申克的救赎」的图片'))
+    return { ok: true, data: { message: t('connected', '连接正常，密钥可用') } }
   },
 })
 
@@ -43,10 +47,10 @@ function images(media, id) {
 function request(path) {
   const response = http.fetch(API + path + '?api_key=' + url.queryEscape(text(config.api_key)), { bucket: 'api', headers: { 'User-Agent': AGENT } })
   if (response.status === 404) return null
-  if (response.status === 401 || response.status === 403) throw fail('auth_required', 'Fanart 不认这个密钥')
-  if (response.status === 429) throw fail('rate_limited', 'Fanart 要求降低频率', Number(response.headers['Retry-After']) * 1000)
-  if (response.status < 200 || response.status >= 300) throw fail('unavailable', 'Fanart 返回 ' + response.status)
-  try { return JSON.parse(response.body) } catch (e) { throw fail('unavailable', 'Fanart 返回的内容看不懂') }
+  if (response.status === 401 || response.status === 403) throw fail('auth_required', t('bad_key', 'Fanart 不认这个密钥'))
+  if (response.status === 429) throw fail('rate_limited', t('slow_down', 'Fanart 要求降低频率'), Number(response.headers['Retry-After']) * 1000)
+  if (response.status < 200 || response.status >= 300) throw fail('unavailable', t('bad_status', 'Fanart 返回 {status}', { status: response.status }))
+  try { return JSON.parse(response.body) } catch (e) { throw fail('unavailable', t('unreadable', 'Fanart 返回的内容看不懂')) }
 }
 
 function fail(code, message, retryAfterMs) {

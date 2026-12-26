@@ -1,6 +1,10 @@
 /// <reference path="../../sdk/index.d.ts" />
 // 刮削源模板：从一份片单文件里找影片。换成网站接口时，主要改 loadCatalog。
 
+// 旧版 FYMS 没有 fyms，只显示原文。
+/** @type {Fyms.Texts['t']} */
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => String(values[name])) : fyms.t
+
 definePlugin({
   metadata: {
     // 返回可能的几部，由 FYMS 按片名和年份判断是哪一部。没有找到返回空列表，出错要抛错，两者不能混。
@@ -19,7 +23,7 @@ definePlugin({
 
     get(q) {
       const film = loadCatalog().find(item => item.id === q.id && item.media === q.media)
-      if (!film) throw failure('not_found', '片单里没有这部')
+      if (!film) throw failure('not_found', t('no_title', '片单里没有这部'))
       return {
         ok: true,
         data: {
@@ -35,7 +39,7 @@ definePlugin({
   },
 
   test() {
-    return { ok: true, data: { message: '连接正常，片单里有 ' + loadCatalog(true).length + ' 部' } }
+    return { ok: true, data: { message: t('connected', '连接正常，片单里有 {count} 部', { count: loadCatalog(true).length }) } }
   },
 })
 
@@ -54,10 +58,10 @@ function loadCatalog(refresh) {
   const saved = refresh ? null : store.get(key)
   if (saved) return saved
   const response = http.fetch(config.catalog)
-  if (response.status !== 200) throw failure('unavailable', '服务器返回 ' + response.status)
+  if (response.status !== 200) throw failure('unavailable', t('bad_status', '服务器返回 {status}', { status: response.status }))
   let films
   try { films = JSON.parse(response.body).films } catch (e) { /* 下面统一说明 */ }
-  if (!Array.isArray(films)) throw failure('invalid_config', '这个地址返回的不是片单文件，请检查地址')
+  if (!Array.isArray(films)) throw failure('invalid_config', t('not_catalog', '这个地址返回的不是片单文件，请检查地址'))
   store.set(key, films, 600)
   return films
 }

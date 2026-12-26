@@ -2,6 +2,10 @@
 //   rexxar   手机网页的接口，结果最全，但连续约 20 次就会被拒绝，十几分钟才恢复
 //   suggest  网页的搜索建议，轻量，只匹配开头；被限流时悄悄返回空列表
 //   frodo    安卓客户端的接口，要用户自己填编号和密钥
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const WEB = 'https://movie.douban.com'
 const REXXAR = 'https://m.douban.com/rexxar/api/v2'
 const FRODO = 'https://frodo.douban.com'
@@ -33,8 +37,8 @@ definePlugin({
     status: () => ({ ok: true, data: { methods: methodOrder().map(methodStatus) } }),
   },
   test(q, ctx) {
-    if (!probe(ctx)) throw fail('unavailable', '连上了，但搜「肖申克的救赎」返回空，可能被限流或拦截')
-    return { ok: true, data: { message: '连接正常' } }
+    if (!probe(ctx)) throw fail('unavailable', t('probe_empty', '连上了，但搜「肖申克的救赎」返回空，可能被限流或拦截'))
+    return { ok: true, data: { message: t('connected', '连接正常') } }
   },
 })
 
@@ -126,7 +130,7 @@ function newRound(q, ctx) {
       if (this.error) return this.error
       const waits = this.waits.concat(this.resumes.map(until => Math.max(until - Date.now(), 1000)))
       const allRefused = !this.waits.length && this.resumes.length > 0
-      const error = fail('rate_limited', allRefused ? '豆瓣暂时拒绝访问，各种请求方式都在冷却' : '豆瓣的请求额度用完了，稍后再试')
+      const error = fail('rate_limited', allRefused ? t('all_cooling', '豆瓣暂时拒绝访问，各种请求方式都在冷却') : t('quota', '豆瓣的请求额度用完了，稍后再试'))
       error.retryAfterMs = waits.length ? Math.min(...waits) : 1000
       // 补资料时绝不暂停这个源，否则识别也跟着停。
       error.notAsked = !allRefused || this.secondary
@@ -145,7 +149,7 @@ function newRound(q, ctx) {
     // fetch 发一个请求，返回正文。被拒绝时抛出的错误带 refused。
     fetch(address, headers) {
       const left = ctx.deadlineMs - Date.now() - 500
-      if (left < 500) throw fail('unavailable', '豆瓣回应太慢，时间用完了')
+      if (left < 500) throw fail('unavailable', t('too_slow', '豆瓣回应太慢，时间用完了'))
       const response = this.ask(address, {
         headers, bucket: this.bucket, timeoutMs: Math.min(patience, left),
         // 只有识别时的搜索建议值得排队等额度，其余没有额度就换一种。
@@ -156,9 +160,9 @@ function newRound(q, ctx) {
       const ok = response.status >= 200 && response.status < 300
       if (response.url.startsWith('https://sec.douban.com/') || !ok && isRefusal(response.status, body)) {
         count(this.bucket, true)
-        throw refusal('豆瓣拒绝了请求（' + response.status + '）')
+        throw refusal(t('refused', '豆瓣拒绝了请求（{status}）', { status: response.status }))
       }
-      if (!ok) throw fail('unavailable', '豆瓣返回 ' + response.status)
+      if (!ok) throw fail('unavailable', t('bad_status', '豆瓣返回 {status}', { status: response.status }))
       return body
     },
   }
@@ -174,7 +178,7 @@ function isRefusal(status, body) {
 function readCooling(method) {
   try { return store.get('cool:' + method) || { until: 0, level: 0 } } catch (e) {
     // 读不到时当作在冷却：多问几次就可能被封，少问几次没有坏处。
-    return { until: Date.now() + MINUTE, level: 0, error: '冷却记录读不出来' }
+    return { until: Date.now() + MINUTE, level: 0, error: t('no_cooldown', '冷却记录读不出来') }
   }
 }
 
@@ -342,7 +346,7 @@ function watchEmpties(empty, round) {
   save('empties', limited ? SUSPICIOUS_EMPTIES - 1 : 0)
   if (!limited) return
   count('suggest', true)
-  throw refusal('豆瓣的搜索建议一直返回空，被限流了')
+  throw refusal(t('suggest_limited', '豆瓣的搜索建议一直返回空，被限流了'))
 }
 
 function remember(key, fallback) {
@@ -449,7 +453,7 @@ function parse(content) {
   return body
 }
 
-function unreadable() { return fail('unavailable', '豆瓣返回的内容看不懂') }
+function unreadable() { return fail('unavailable', t('unreadable', '豆瓣返回的内容看不懂')) }
 
 // refusal 是豆瓣拒绝了这种请求方式，要让它停一会儿。
 function refusal(message) {

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.douban",
   "name": "豆瓣",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "从豆瓣取电影和剧集的中文名、别名、简介、地区、评分和海报",
   "author": "FYMS",
   "homepage": "https://movie.douban.com",
@@ -62,5 +62,74 @@
       "help": "和上面的编号一起填才会启用。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "豆瓣",
+      "description": "從豆瓣取得電影和影集的中文名稱、別名、簡介、地區、評分和海報",
+      "settings": {
+        "cookie": { "help": "可以不填。填了登入後的 Cookie，豆瓣限制得寬一些，但帳號有被限制的風險。" },
+        "methods": {
+          "label": "請求方式的順序",
+          "help": "每行一種，從上到下依次試，被拒絕或額度用完就換下一種。rexxar：手機網頁 API，結果最全。suggest：網頁搜尋建議，輕量但找到的少。frodo：用戶端 API，要填下面的編號和金鑰。"
+        },
+        "user_agent": { "help": "存取網頁 API 時用。一般不用改。" },
+        "frodo_apikey": { "label": "用戶端 API 的編號（apikey）", "help": "來自豆瓣Android 用戶端，FYMS 不提供。不是公開 API，豆瓣隨時可能更換或封鎖，是否使用由你判斷。" },
+        "frodo_secret": { "label": "用戶端 API 的簽名金鑰", "help": "和上面的編號一起填才會啟用。" }
+      },
+      "permissions": { "http": ["搜尋片名和取資料", "填了用戶端 API 的編號和金鑰才會存取", "豆瓣要求驗證時會跳到這裡，用來認出被限制了"] },
+      "provides": { "metadata": "豆瓣" },
+      "messages": {
+        "probe_empty": "連上了，但搜「肖申克的救贖」傳回空，可能被限流或攔截",
+        "connected": "連線正常",
+        "all_cooling": "豆瓣暫時拒絕存取，各種請求方式都在冷卻",
+        "quota": "豆瓣的請求額度用完了，稍後再試",
+        "too_slow": "豆瓣回應太慢，時間用完了",
+        "refused": "豆瓣拒絕了請求（{status}）",
+        "bad_status": "豆瓣傳回 {status}",
+        "no_cooldown": "冷卻記錄讀不出來",
+        "suggest_limited": "豆瓣的搜尋建議一直傳回空，被限流了",
+        "unreadable": "豆瓣傳回的內容看不懂"
+      }
+    },
+    "en": {
+      "name": "Douban",
+      "description": "Gets Chinese titles, aliases, overviews, countries, ratings and posters for movies and TV shows from Douban",
+      "settings": {
+        "cookie": {
+          "help": "Optional. With the cookie of a signed-in account Douban is less strict, but the account may be restricted."
+        },
+        "methods": {
+          "label": "Request method order",
+          "help": "One per line, tried from top to bottom. If one is refused or out of quota, the next is used. rexxar: mobile web API with the fullest results. suggest: web search suggestions, light but finds less. frodo: client API, needs the ID and secret below."
+        },
+        "user_agent": { "help": "Used for the web methods. You usually don’t need to change this." },
+        "frodo_apikey": {
+          "label": "Client API ID (apikey)",
+          "help": "Comes from the Douban Android app and isn’t provided by FYMS. This isn’t a public API. Douban may change or block it at any time, so using it is up to you."
+        },
+        "frodo_secret": { "label": "Client API signing secret", "help": "Only takes effect together with the ID above." }
+      },
+      "permissions": {
+        "http": [
+          "Search titles and get details",
+          "Used only if you enter the client API ID and secret",
+          "Douban redirects here when it asks for verification. Used to detect that requests are limited."
+        ]
+      },
+      "provides": { "metadata": "Douban" },
+      "messages": {
+        "probe_empty": "Connected, but a search for The Shawshank Redemption came back empty. Requests may be limited or blocked.",
+        "connected": "Connected",
+        "all_cooling": "Douban is refusing requests for now. All request methods are paused.",
+        "quota": "The Douban request quota is used up. Try again later.",
+        "too_slow": "Douban took too long to respond",
+        "refused": "Douban refused the request ({status})",
+        "bad_status": "Douban returned {status}",
+        "no_cooldown": "The pause record couldn’t be read",
+        "suggest_limited": "Douban’s search suggestions keep coming back empty. Requests are being limited.",
+        "unreadable": "Douban’s response couldn’t be read"
+      }
+    }
+  }
 }

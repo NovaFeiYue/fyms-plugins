@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.tvdb",
   "name": "TVDB",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "从 TheTVDB 取剧集的资料、海报和各季海报",
   "author": "FYMS",
   "homepage": "https://thetvdb.com",
@@ -36,5 +36,43 @@
       "help": "只有需要订阅者 PIN 的密钥才要填。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "description": "從 TheTVDB 取得影集的資料、海報和各季海報",
+      "settings": {
+        "api_key": { "label": "API 金鑰", "help": "在 thetvdb.com 登入後，從 Dashboard 的 API Keys 裡建立。" },
+        "pin": { "help": "只有需要訂閱者 PIN 的金鑰才要填。" }
+      },
+      "permissions": { "http": ["登入、搜尋影集和取資料"] },
+      "messages": {
+        "probe_empty": "登入成功，但搜「Breaking Bad」傳回空",
+        "connected": "連線正常，金鑰可用",
+        "bad_key": "TVDB 不認這個金鑰",
+        "login_failed": "登入 TVDB 失敗，請檢查金鑰和 PIN",
+        "no_token": "TVDB 沒有傳回登入權杖",
+        "slow_down": "TVDB 要求降低頻率",
+        "bad_status": "TVDB 傳回 {status}",
+        "unreadable": "TVDB 傳回的內容看不懂"
+      }
+    },
+    "en": {
+      "description": "Gets details, posters and season posters for TV shows from TheTVDB",
+      "settings": {
+        "api_key": { "label": "API key", "help": "Sign in at thetvdb.com and create one under Dashboard → API Keys." },
+        "pin": { "help": "Only needed for keys that require a subscriber PIN." }
+      },
+      "permissions": { "http": ["Sign in, search TV shows and get details"] },
+      "messages": {
+        "probe_empty": "Signed in, but a search for Breaking Bad came back empty",
+        "connected": "Connected. The key works.",
+        "bad_key": "TVDB doesn’t accept this key",
+        "login_failed": "Couldn’t sign in to TVDB. Check the key and PIN.",
+        "no_token": "TVDB didn’t return a sign-in token",
+        "slow_down": "TVDB asked for fewer requests",
+        "bad_status": "TVDB returned {status}",
+        "unreadable": "TVDB’s response couldn’t be read"
+      }
+    }
+  }
 }

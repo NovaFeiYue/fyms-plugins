@@ -1,4 +1,8 @@
 // 弹弹play 弹幕来源。官方服务器和兼容它的服务器用同一套接口，只有地址和身份验证不同。
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const OFFICIAL = 'https://api.dandanplay.net'
 const HOUR = 3600
 const compatible = () => config.source === 'server'
@@ -39,7 +43,7 @@ function parse(text) {
   return body
 }
 
-function notDandan() { return fail('unavailable', '服务器返回的不是弹弹play 接口的内容，请检查地址') }
+function notDandan() { return fail('unavailable', t('not_dandan', '服务器返回的不是弹弹play 接口的内容，请检查地址')) }
 
 // request 返回响应的正文。
 function request(path) {
@@ -61,34 +65,38 @@ function request(path) {
 }
 
 const AUTH_ERRORS = {
-  'missing authentication headers': '没有带上应用编号和密钥',
-  'invalid appid': '应用编号不对，或应用还没有通过审核',
-  'invalid appsecret': '应用密钥不对',
-  'invalid signature': '应用编号和密钥对不上',
-  'invalid timestamp': '服务器时间不准，请校准后再试',
+  'missing authentication headers': t('no_credentials', '没有带上应用编号和密钥'),
+  'invalid appid': t('bad_app_id', '应用编号不对，或应用还没有通过审核'),
+  'invalid appsecret': t('bad_secret', '应用密钥不对'),
+  'invalid signature': t('mismatch', '应用编号和密钥对不上'),
+  'invalid timestamp': t('clock', '服务器时间不准，请校准后再试'),
 }
 const LIMIT_WORDS = /额度|配额|频繁|超出|超过|quota|rate.?limit|too many|exceed/i
+
+// because 在说明后面接上服务器给的原因，没有给就不接。
+function because(said, reason) { return reason ? t('because', '{said}：{reason}', { said, reason }) : said }
 
 function statusError(response) {
   const reason = String(response.headers['X-Error-Message'] || '').trim()
   const known = AUTH_ERRORS[reason.toLowerCase()]
   if (known) return fail('auth_required', known)
-  if (response.status === 404) return fail('not_found', '没有找到')
+  if (response.status === 404) return fail('not_found', t('not_found', '没有找到'))
   if (response.status === 429 || LIMIT_WORDS.test(reason)) {
     const seconds = Number(response.headers['Retry-After'])
-    return fail('rate_limited', '弹弹play 的调用次数用完了或太频繁' + (reason ? '：' + reason : ''), seconds > 0 ? seconds * 1000 : 0)
+    return fail('rate_limited', because(t('quota', '弹弹play 的调用次数用完了或太频繁'), reason), seconds > 0 ? seconds * 1000 : 0)
   }
   if (response.status === 401 || response.status === 403) {
-    return fail('forbidden', '服务器拒绝访问（' + response.status + '）' + (reason ? '：' + reason : '，可能是访问令牌不对，或服务器的 IP 被屏蔽'))
+    return fail('forbidden', reason ? because(t('refused', '服务器拒绝访问（{status}）', { status: response.status }), reason)
+      : t('refused_guess', '服务器拒绝访问（{status}），可能是访问令牌不对，或服务器的 IP 被屏蔽', { status: response.status }))
   }
-  return fail('unavailable', '服务器返回 ' + response.status + (reason ? '：' + reason : ''))
+  return fail('unavailable', because(t('bad_status', '服务器返回 {status}', { status: response.status }), reason))
 }
 
 function bodyError(body) {
-  const message = String(body.errorMessage || '没有说明原因')
+  const message = String(body.errorMessage || t('no_reason', '没有说明原因'))
   if (body.errorCode === 404) return fail('not_found', message)
-  if (body.errorCode === 429 || LIMIT_WORDS.test(message)) return fail('rate_limited', '弹弹play 的调用次数用完了或太频繁：' + message)
-  return fail('unavailable', '弹弹play 返回错误：' + message)
+  if (body.errorCode === 429 || LIMIT_WORDS.test(message)) return fail('rate_limited', because(t('quota', '弹弹play 的调用次数用完了或太频繁'), message))
+  return fail('unavailable', t('api_error', '弹弹play 返回错误：{reason}', { reason: message }))
 }
 
 // cached 先看存储。换了来源或地址就不能再用旧的，所以地址也算进键里。存不进去不影响使用。
@@ -146,7 +154,7 @@ function workKey(work) {
 function loadWork(workId) {
   const at = workId.indexOf('|')
   const path = 'bangumi/' + encodeURIComponent(at < 0 ? workId : workId.slice(0, at))
-  const get = () => { const work = call(path).bangumi; if (!work) throw fail('not_found', '没有找到这部作品'); return work }
+  const get = () => { const work = call(path).bangumi; if (!work) throw fail('not_found', t('no_work', '没有找到这部作品')); return work }
   try { return get() } catch (e) {
     if (at < 0 || e.code !== 'not_found') throw e
   }
@@ -338,7 +346,7 @@ function episodeIds(id, renew) {
       if (episode) ids.push(...episode.ids)
     } catch (e) { failure = failure || e }
   }
-  if (!ids.length) throw failure || fail('not_found', '来源那边没有这一集了')
+  if (!ids.length) throw failure || fail('not_found', t('episode_gone', '来源那边没有这一集了'))
   return ids.sort((a, b) => a.rank - b.rank).slice(0, 4).map(item => item.id)
 }
 
@@ -368,7 +376,7 @@ function fetchFirst(ids) {
     }
   }
   if (failure) throw failure
-  if (missing === tries.length) throw fail('not_found', '来源那边没有这一集了')
+  if (missing === tries.length) throw fail('not_found', t('episode_gone', '来源那边没有这一集了'))
   return Object.assign({ ok: true, data: { comments: [] } }, compatible() ? { cache: { store: 'disk', maxAgeSec: 300 } } : {})
 }
 
@@ -427,6 +435,6 @@ function toComment(comment) {
 function test() {
   // 不走缓存，每次都真的请求。
   const works = orEmpty(() => call('search/episodes?anime=' + url.queryEscape('葬送的芙莉莲')).animes)
-  if (!works.length) return { ok: true, data: { message: '连接正常，但没有搜到测试用的《葬送的芙莉莲》，这个服务器可能还没有配好弹幕来源' } }
-  return { ok: true, data: { message: '连接正常，搜到 ' + works.length + ' 部作品' } }
+  if (!works.length) return { ok: true, data: { message: t('connected_empty', '连接正常，但没有搜到测试用的《葬送的芙莉莲》，这个服务器可能还没有配好弹幕来源') } }
+  return { ok: true, data: { message: t('connected', '连接正常，搜到 {count} 部作品', { count: works.length }) } }
 }

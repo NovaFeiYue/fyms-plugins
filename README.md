@@ -46,11 +46,11 @@ https://novafeiyue.github.io/fyms-plugins/index.json
 ## 往这里加插件
 
 1. 照着[十分钟写一个插件](./docs/quickstart.md)写好，放在 `plugins/目录名/`。
-2. 写好 `README.md` 和 `CHANGELOG.md`，给用户看。画一个 `icon.png`，要求见[接口参考](./docs/api.md#图标)。
+2. 写好 `README.md` 和 `CHANGELOG.md`，给用户看。界面有简体中文、繁体中文（台湾用语）和英文，三种都写齐：清单里的 `i18n`，和 `README.en.md`、`README.zh-TW.md`、`CHANGELOG.en.md`、`CHANGELOG.zh-TW.md`，写法见[多种语言](./docs/api.md#多种语言)。画一个 `icon.png`，要求见[接口参考](./docs/api.md#图标)。
 3. 提一个 PR。检查会核对清单、语法、方法和版本号。
 4. 合并后自动打包、更新索引，几分钟后用户就能看到。
 
-改了已有的插件，要一起改 `plugin.json` 的 `version`，并在 `CHANGELOG.md` 最上面写这一版改了什么。已经发布的版本不能改内容，只能发新版本。
+改了已有的插件，要一起改 `plugin.json` 的 `version`，并在 `CHANGELOG.md` 和它的两份译文最上面写这一版改了什么。已经发布的版本不能改内容，只能发新版本。
 
 不要提交密钥、访问令牌、你自己的服务器地址，或真实的片名列表。测试数据用编的。
 

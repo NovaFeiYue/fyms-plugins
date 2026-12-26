@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.webdav",
   "name": "WebDAV",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "把 FYMS 的加密备份存到支持 WebDAV 的网盘或 NAS",
   "author": "FYMS",
   "runtime": "js",
@@ -27,5 +27,96 @@
       "help": "备份放在这个目录里，没有会自动建。可以写多级，例如 backup/fyms。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "description": "把 FYMS 的加密備份存到支援 WebDAV 的雲端硬碟或 NAS",
+      "settings": {
+        "url": { "label": "WebDAV 網址", "help": "雲端硬碟給出的完整網址，包括網域名稱後面的路徑。家裡 NAS 的區域網路位址，要在權限裡開啟「允許存取區域網路」。" },
+        "username": { "label": "使用者名稱" },
+        "password": { "label": "密碼", "help": "多數雲端硬碟要用單獨產生的「應用密碼」，不能用登入密碼。" },
+        "directory": { "label": "目錄", "help": "備份放在這個目錄裡，沒有會自動建。可以寫多級，例如 backup/fyms。" }
+      },
+      "messages": {
+        "moved": "伺服器把請求轉到了 {url}，請把 WebDAV 網址改成轉過去的那個",
+        "redirected": "{doing}時伺服器要求換一個網址，請把 WebDAV 網址改成跳轉後的那個",
+        "bad_login": "使用者名稱或密碼不對。多數雲端硬碟要用單獨產生的應用密碼，不能用登入密碼",
+        "refused": "{doing}被拒絕，沒有這個目錄的權限",
+        "no_address": "{doing}時找不到這個網址，請檢查 WebDAV 網址",
+        "not_webdav": "伺服器不支援{doing}，這個網址可能不是 WebDAV",
+        "no_parent": "{doing}時上級目錄不存在，請檢查 WebDAV 網址和目錄",
+        "too_large": "檔案太大，超過了雲端硬碟允許的單一檔案大小",
+        "locked": "{doing}時檔案被鎖定，請稍後再試",
+        "too_often": "雲端硬碟說請求太頻繁，請稍後再試",
+        "full": "雲端硬碟空間不足",
+        "failed": "{doing}失敗，伺服器傳回 {status}",
+        "do_look": "查看目錄",
+        "do_create": "建目錄",
+        "vanished": "上傳後在雲端硬碟上找不到檔案，請稍後再試",
+        "do_verify": "核對檔案",
+        "not_backup": "不是 FYMS 的備份檔案",
+        "cut": "沒有傳完",
+        "do_upload": "上傳",
+        "part_size": "傳上去的檔案不完整：{size} 位元組，應為 {expected} 位元組",
+        "do_rename": "改名",
+        "final_size": "改名以後檔案不完整：{size} 位元組，應為 {expected} 位元組",
+        "do_list": "列目錄",
+        "do_delete": "刪除",
+        "do_write": "寫檔案",
+        "do_read": "讀檔案",
+        "unequal": "寫進去的檔案讀回來不一樣，這個網址存不了備份",
+        "do_remove": "刪除檔案",
+        "connected": "連線正常，可以讀寫"
+      }
+    },
+    "en": {
+      "description": "Stores encrypted FYMS backups on cloud storage or a NAS that supports WebDAV",
+      "settings": {
+        "url": {
+          "label": "WebDAV URL",
+          "help": "The full address from your storage service, including the path after the domain. For a NAS on your local network, turn on Allow local network access under Permissions."
+        },
+        "username": { "label": "Username" },
+        "password": {
+          "label": "Password",
+          "help": "Most cloud storage services need a separate app password, not your sign-in password."
+        },
+        "directory": {
+          "label": "Folder",
+          "help": "Backups go into this folder. It is created if missing. You can use several levels, such as backup/fyms."
+        }
+      },
+      "messages": {
+        "moved": "The server redirected the request to {url}. Use that as the WebDAV URL.",
+        "redirected": "{doing}: the server asked for a different address. Use the redirected one as the WebDAV URL.",
+        "bad_login": "The username or password is incorrect. Most cloud storage services need a separate app password, not your sign-in password.",
+        "refused": "{doing}: refused. You don’t have permission for this folder.",
+        "no_address": "{doing}: address not found. Check the WebDAV URL.",
+        "not_webdav": "{doing}: not supported by the server. This address may not be WebDAV.",
+        "no_parent": "{doing}: the parent folder doesn’t exist. Check the WebDAV URL and folder.",
+        "too_large": "The file is larger than the storage allows",
+        "locked": "{doing}: the file is locked. Try again later.",
+        "too_often": "The storage says there are too many requests. Try again later.",
+        "full": "The storage is full",
+        "failed": "{doing}: failed. The server returned {status}.",
+        "do_look": "Opening the folder",
+        "do_create": "Creating the folder",
+        "vanished": "The file wasn’t found after uploading. Try again later.",
+        "do_verify": "Checking the file",
+        "not_backup": "This isn’t an FYMS backup file",
+        "cut": "The upload didn’t finish",
+        "do_upload": "Uploading",
+        "part_size": "The uploaded file is incomplete: {size} bytes instead of {expected}",
+        "do_rename": "Renaming",
+        "final_size": "The file is incomplete after renaming: {size} bytes instead of {expected}",
+        "do_list": "Listing the folder",
+        "do_delete": "Deleting",
+        "do_write": "Writing a file",
+        "do_read": "Reading a file",
+        "unequal": "A test file came back different. Backups can’t be stored at this address.",
+        "do_remove": "Deleting the file",
+        "connected": "Connected. Reading and writing both work."
+      }
+    }
+  }
 }

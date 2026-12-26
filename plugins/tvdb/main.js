@@ -1,4 +1,8 @@
 // TVDB 刮削源，用第 4 版接口。先用密钥换登录令牌，令牌存着反复用。
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const API = 'https://api4.thetvdb.com/v4'
 const AGENT = 'fyms' // 不写的话，运行时默认用浏览器的
 const TOKEN_SECONDS = 3600
@@ -13,8 +17,8 @@ definePlugin({
   },
   test() {
     store.delete('token') // 重新登录一次，才知道现在填的密钥对不对
-    if (!probe()) throw fail('unavailable', '登录成功，但搜「Breaking Bad」返回空')
-    return { ok: true, data: { message: '连接正常，密钥可用' } }
+    if (!probe()) throw fail('unavailable', t('probe_empty', '登录成功，但搜「Breaking Bad」返回空'))
+    return { ok: true, data: { message: t('connected', '连接正常，密钥可用') } }
   },
 })
 
@@ -94,7 +98,7 @@ function call(path) {
   let response = get(path, savedToken() || login())
   if (response.status === 401) response = get(path, login())
   if (response.status === 404) return null
-  if (response.status === 401) throw fail('auth_required', 'TVDB 不认这个密钥')
+  if (response.status === 401) throw fail('auth_required', t('bad_key', 'TVDB 不认这个密钥'))
   return parse(response).data
 }
 
@@ -112,19 +116,19 @@ function login() {
   const response = http.fetch(API + '/login', {
     method: 'POST', bucket: 'api', headers: { 'User-Agent': AGENT, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
-  if (response.status === 401 || response.status === 403) throw fail('auth_required', '登录 TVDB 失败，请检查密钥和 PIN')
+  if (response.status === 401 || response.status === 403) throw fail('auth_required', t('login_failed', '登录 TVDB 失败，请检查密钥和 PIN'))
   const token = text((parse(response).data || {}).token)
-  if (!token) throw fail('unavailable', 'TVDB 没有返回登录令牌')
+  if (!token) throw fail('unavailable', t('no_token', 'TVDB 没有返回登录令牌'))
   try { store.set('token', token, TOKEN_SECONDS) } catch (e) { log('令牌没有存进去：' + e.message) }
   return token
 }
 
 function parse(response) {
-  if (response.status === 429) throw fail('rate_limited', 'TVDB 要求降低频率', Number(response.headers['Retry-After']) * 1000)
-  if (response.status < 200 || response.status >= 300) throw fail('unavailable', 'TVDB 返回 ' + response.status)
+  if (response.status === 429) throw fail('rate_limited', t('slow_down', 'TVDB 要求降低频率'), Number(response.headers['Retry-After']) * 1000)
+  if (response.status < 200 || response.status >= 300) throw fail('unavailable', t('bad_status', 'TVDB 返回 {status}', { status: response.status }))
   let body = null
   try { body = JSON.parse(response.body) } catch (e) { /* 下面统一说明 */ }
-  if (!body || typeof body !== 'object') throw fail('unavailable', 'TVDB 返回的内容看不懂')
+  if (!body || typeof body !== 'object') throw fail('unavailable', t('unreadable', 'TVDB 返回的内容看不懂'))
   return body
 }
 

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.subsonic",
   "name": "Navidrome（Subsonic）",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "把 Navidrome、Gonic、Airsonic 等支持 Subsonic 接口的音乐服务器接进 FYMS 的「音乐」",
   "author": "FYMS",
   "homepage": "https://opensubsonic.netlify.app",
@@ -58,5 +58,156 @@
       "help": "服务器离 FYMS 远、网速慢时，让服务器转更快出声。放不出来时选「只要原文件」。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "description": "把 Navidrome、Gonic、Airsonic 等支援 Subsonic API 的音樂伺服器接進 FYMS 的「音樂」",
+      "settings": {
+        "url": { "label": "伺服器網址", "help": "平時在瀏覽器裡開啟它的那個網址。家裡的區域網路位址，要在「權限」裡開啟「允許存取區域網路」。" },
+        "auth": {
+          "label": "登入方式",
+          "options": { "password": "使用者名稱和密碼", "apikey": "API 金鑰" }
+        },
+        "username": { "label": "使用者名稱" },
+        "password": { "label": "密碼" },
+        "api_key": { "label": "API 金鑰", "help": "伺服器支援 API 金鑰時才能用。Navidrome 在它的設定裡按播放器（Players）產生。" },
+        "transcode": {
+          "label": "要較低音質時",
+          "help": "伺服器離 FYMS 遠、網速慢時，讓伺服器轉更快出聲。放不出來時選「只要原檔案」。",
+          "options": { "mp3": "讓伺服器轉成 MP3", "opus": "讓伺服器轉成 Opus（更省流量）", "none": "只要原檔案，由 FYMS 轉" }
+        }
+      },
+      "provides": { "music": "音樂伺服器" },
+      "browse": { "home": "推薦", "playlists": "播放清單", "artists": "歌手", "albums": "專輯", "tracks": "歌曲" },
+      "messages": {
+        "no_key": "還沒有填 API 金鑰",
+        "no_login": "還沒有填使用者名稱或密碼",
+        "gate": "前面還有一道登入（傳回 {status}）。請填能直接開啟音樂伺服器的網址",
+        "not_subsonic": "這個網址不是 Subsonic 伺服器，請檢查伺服器網址",
+        "server_lacks": "伺服器不支援",
+        "too_often": "請求太頻繁，請稍後再試",
+        "bad_status": "出錯了，傳回 {status}",
+        "not_answer": "傳回的不是 Subsonic 的內容，請檢查伺服器網址",
+        "bad_login": "使用者名稱或密碼不對，請在外掛設定裡改",
+        "need_key": "這台伺服器不能用密碼登入，請換成 API 金鑰",
+        "need_password": "這台伺服器不支援 API 金鑰，請換成使用者名稱和密碼",
+        "bad_key": "API 金鑰不對，或者已經作廢，請在外掛設定裡改",
+        "no_permission": "這個使用者沒有權限",
+        "trial_over": "試用期過了",
+        "gone": "伺服器上沒有這項內容",
+        "versions": "版本太舊或太新，對不上",
+        "api_error": "傳回錯誤：{reason}",
+        "unknown": "出錯了",
+        "no_search": "不支援這種搜尋",
+        "incomplete": "回答缺了一部分，稍後再試",
+        "no_type": "不支援這種內容",
+        "nothing": "沒有給出內容",
+        "unsupported": "不支援",
+        "newest": "最近新增",
+        "recent": "最近播放",
+        "frequent": "最常播放",
+        "random": "隨機",
+        "starred": "收藏的",
+        "highest": "評分最高",
+        "by_name": "依名稱",
+        "by_artist": "依歌手",
+        "sort": "排列",
+        "genre": "風格",
+        "all_genres": "全部風格",
+        "show": "顯示",
+        "all": "全部",
+        "new_albums": "最近新增的專輯",
+        "random_songs": "隨機歌曲",
+        "top_albums": "最常播放的專輯",
+        "played_albums": "最近播放的專輯",
+        "starred_songs": "收藏的歌曲",
+        "playlists": "播放清單",
+        "no_entry": "沒有這個入口",
+        "original": "原檔案",
+        "server_name": "Subsonic 伺服器",
+        "connected_empty": "連線正常：{server}。伺服器裡還沒有專輯，或者這個使用者看不到",
+        "connected": "連線正常：{server}"
+      }
+    },
+    "en": {
+      "name": "Navidrome (Subsonic)",
+      "description": "Adds Navidrome, Gonic, Airsonic and other music servers with a Subsonic API to Music in FYMS",
+      "settings": {
+        "url": {
+          "label": "Server URL",
+          "help": "The address you normally open in your browser. For a server on your local network, turn on Allow local network access under Permissions."
+        },
+        "auth": {
+          "label": "Sign-in method",
+          "options": { "password": "Username and password", "apikey": "API key" }
+        },
+        "username": { "label": "Username" },
+        "password": { "label": "Password" },
+        "api_key": {
+          "label": "API key",
+          "help": "Works only if the server supports API keys. In Navidrome, create one per player under Players in its settings."
+        },
+        "transcode": {
+          "label": "For lower quality",
+          "options": {
+            "mp3": "Let the server convert to MP3",
+            "opus": "Let the server convert to Opus (uses less data)",
+            "none": "Always get the original and let FYMS convert it"
+          },
+          "help": "If the server is far from FYMS or the connection is slow, converting on the server starts faster. If playback fails, choose the original file."
+        }
+      },
+      "provides": { "music": "Music server" },
+      "browse": { "home": "For you", "playlists": "Playlists", "artists": "Artists", "albums": "Albums", "tracks": "Songs" },
+      "messages": {
+        "no_key": "The API key is missing",
+        "no_login": "The username or password is missing",
+        "gate": "There’s another sign-in in front of it (returned {status}). Enter an address that opens the music server directly.",
+        "not_subsonic": "This address isn’t a Subsonic server. Check the server URL.",
+        "server_lacks": "Not supported by the server",
+        "too_often": "Too many requests. Try again later.",
+        "bad_status": "Something went wrong. Returned {status}.",
+        "not_answer": "The response isn’t from Subsonic. Check the server URL.",
+        "bad_login": "The username or password is incorrect. Change it in the plugin settings.",
+        "need_key": "This server doesn’t accept passwords. Use an API key instead.",
+        "need_password": "This server doesn’t support API keys. Use a username and password instead.",
+        "bad_key": "The API key is incorrect or no longer valid. Change it in the plugin settings.",
+        "no_permission": "This user doesn’t have permission",
+        "trial_over": "The trial period is over",
+        "gone": "The server doesn’t have this item",
+        "versions": "The version is too old or too new",
+        "api_error": "Returned an error: {reason}",
+        "unknown": "Something went wrong",
+        "no_search": "This kind of search isn’t supported",
+        "incomplete": "Part of the response is missing. Try again later.",
+        "no_type": "This type of content isn’t supported",
+        "nothing": "No content was returned",
+        "unsupported": "Not supported",
+        "newest": "Recently added",
+        "recent": "Recently played",
+        "frequent": "Most played",
+        "random": "Random",
+        "starred": "Favorites",
+        "highest": "Highest rated",
+        "by_name": "By name",
+        "by_artist": "By artist",
+        "sort": "Sort",
+        "genre": "Genre",
+        "all_genres": "All genres",
+        "show": "Show",
+        "all": "All",
+        "new_albums": "Recently added albums",
+        "random_songs": "Random songs",
+        "top_albums": "Most played albums",
+        "played_albums": "Recently played albums",
+        "starred_songs": "Favorite songs",
+        "playlists": "Playlists",
+        "no_entry": "This section doesn’t exist",
+        "original": "Original file",
+        "server_name": "Subsonic server",
+        "connected_empty": "Connected: {server}. There are no albums yet, or this user can’t see them.",
+        "connected": "Connected: {server}"
+      }
+    }
+  }
 }

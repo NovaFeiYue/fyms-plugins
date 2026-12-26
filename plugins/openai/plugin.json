@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.openai",
   "name": "AI 模型（兼容 OpenAI）",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "连接 OpenAI 接口格式的大模型：各家云服务，或自己架的 Ollama、vLLM、LM Studio",
   "author": "FYMS",
   "runtime": "js",
@@ -30,5 +30,87 @@
     { "key": "price_output", "label": "输出单价", "type": "number", "min": 0, "advanced": true, "help": "同上。币种由你定，统计里只显示数字。" },
     { "key": "extra", "label": "附加参数", "type": "json", "advanced": true, "help": "原样加进请求的 JSON 对象，例如关闭思考：{\"reasoning_effort\": \"none\"}。" }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "AI 模型（相容 OpenAI）",
+      "description": "連線 OpenAI API 格式的大型語言模型：各家雲端服務，或自己架的 Ollama、vLLM、LM Studio",
+      "settings": {
+        "url": {
+          "label": "API 網址",
+          "help": "服務商給的網址，多數以 /v1 結尾，不要帶 /chat/completions。自己架的 Ollama 一般是 http://區域網路位址:11434/v1，區域網路位址要在權限裡開啟「允許存取區域網路」。"
+        },
+        "api_key": { "label": "金鑰", "help": "自己架的服務沒有金鑰時不用填。" },
+        "model": { "label": "模型", "help": "模型的名字，照服務商寫的填。" },
+        "json_mode": {
+          "label": "依格式回覆",
+          "help": "要模型傳回固定格式時用哪種方式。選了模型不支援的方式時會自動換成下一種。",
+          "options": { "schema": "嚴格按格式（json_schema）", "object": "只保證是 JSON（json_object）", "prompt": "只在提示詞裡說明" }
+        },
+        "price_input": { "label": "輸入單價", "help": "每 100 萬用量單位（token）多少錢，用來估算花費。不填就只統計用量。" },
+        "price_output": { "label": "輸出單價", "help": "同上。幣別由你定，統計裡只顯示數字。" },
+        "extra": { "label": "附加參數", "help": "原樣加進請求的 JSON 物件，例如關閉思考：{\"reasoning_effort\": \"none\"}。" }
+      },
+      "messages": {
+        "because": "{said}：{reason}",
+        "no_credit": "餘額或額度不足，請到服務商那裡儲值",
+        "bad_key": "金鑰不對，或者沒有填",
+        "refused": "服務商拒絕了請求，可能是沒有這個模型的權限，或者所在地區不能用",
+        "no_model": "找不到這個模型或網址，請檢查 API 網址和模型的名字",
+        "too_often": "請求太頻繁",
+        "bad_request": "服務商說請求不對",
+        "server_error": "服務商出錯了，傳回 {status}",
+        "not_api": "傳回了 {status}，這個網址可能不是模型 API",
+        "unreadable": "傳回的內容看不懂，這個網址可能不是相容 OpenAI 的 API",
+        "model_refused": "模型拒絕回答",
+        "no_text": "模型沒有傳回文字。會先思考的模型可能把長度用完了，可以在「附加參數」裡關掉思考",
+        "connected": "連線正常，模型 {model}，這次用了 {used} 個用量單位。要翻譯簡介，到「系統 → 服務設定 → AI」裡開啟"
+      }
+    },
+    "en": {
+      "name": "AI model (OpenAI API)",
+      "description": "Connects to large language models with an OpenAI-style API: cloud providers, or your own Ollama, vLLM or LM Studio",
+      "settings": {
+        "url": {
+          "label": "API URL",
+          "help": "The address from your provider. Most end in /v1. Leave out /chat/completions. Your own Ollama is usually http://local-address:11434/v1. For local addresses, turn on Allow local network access under Permissions."
+        },
+        "api_key": { "label": "Key", "help": "Leave empty if your own service has no key." },
+        "model": { "label": "Model", "help": "The model name exactly as your provider writes it." },
+        "json_mode": {
+          "label": "Structured output",
+          "help": "How to ask the model for a fixed format. If the model doesn’t support a method, the next one is used automatically.",
+          "options": {
+            "schema": "Strict format (json_schema)",
+            "object": "Any valid JSON (json_object)",
+            "prompt": "Only describe it in the prompt"
+          }
+        },
+        "price_input": {
+          "label": "Input price",
+          "help": "Price per 1 million tokens, used to estimate cost. Leave empty to count usage only."
+        },
+        "price_output": { "label": "Output price", "help": "As above. The currency is up to you. Statistics only show the number." },
+        "extra": {
+          "label": "Extra parameters",
+          "help": "A JSON object added to each request as is, for example to turn off reasoning: {\"reasoning_effort\": \"none\"}."
+        }
+      },
+      "messages": {
+        "because": "{said}: {reason}",
+        "no_credit": "Out of credit or quota. Top up with your provider",
+        "bad_key": "The key is incorrect or missing",
+        "refused": "The provider refused the request. You may not have access to this model, or it isn’t available in your region",
+        "no_model": "The model or address wasn’t found. Check the API URL and the model name",
+        "too_often": "Too many requests",
+        "bad_request": "The provider rejected the request as invalid",
+        "server_error": "The provider had an error and returned {status}",
+        "not_api": "Returned {status}. This address may not be a model API.",
+        "unreadable": "The response couldn’t be read. This address may not be an OpenAI-compatible API.",
+        "model_refused": "The model refused to answer",
+        "no_text": "The model returned no text. A reasoning model may have used up the length limit. You can turn reasoning off under Extra parameters.",
+        "connected": "Connected to {model}, using {used} {used|token|tokens}. To translate overviews, turn it on under System → Server settings → AI."
+      }
+    }
+  }
 }

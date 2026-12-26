@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.drama",
   "name": "短剧接口",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "读取提供短剧 JSON 接口的站点：目录、搜索、分集和播放地址",
   "author": "FYMS",
   "runtime": "js",
@@ -24,5 +24,65 @@
         ]
       }
     }
-  ]
+  ],
+  "i18n": {
+    "zh-TW": {
+      "name": "短劇 API",
+      "description": "讀取提供短劇 JSON API 的網站：目錄、搜尋、分集和播放網址",
+      "provides": { "source": "短劇 JSON API" },
+      "fields": {
+        "endpoints": { "label": "網站網址（每行一個 HTTPS 鏡像）", "help": "第一個網址為主站，其餘為備用鏡像，失敗時自動切換。" },
+        "referer": { "help": "API 與片源請求附帶的來源頁面網址。", "placeholder": "留空使用主站首頁" },
+        "user_agent": { "placeholder": "留空使用桌面瀏覽器標識" },
+        "publish_pages": { "label": "發布頁（每行一個，最多兩個）", "help": "用來自動發現鏡像的 HTTPS 發布頁；留空則不自動發現。" },
+        "auto_discover_mirrors": { "label": "自動發現鏡像", "help": "開啟後定期從發布頁更新鏡像清單，需先填寫發布頁。" }
+      },
+      "messages": {
+        "bad_type": "API 傳回的欄位類型不對",
+        "not_json": "API 傳回的不是 JSON",
+        "bad_shape": "API 傳回的格式不正確",
+        "api_failed": "API 傳回失敗",
+        "ready": "外掛正常。網站能不能用，到「線上媒體」裡逐個檢測",
+        "no_category": "網站沒有這個分類",
+        "no_list": "API 沒有傳回片目清單",
+        "bad_title": "片目編號不對",
+        "bad_episode": "片目或分集編號不對"
+      }
+    },
+    "en": {
+      "name": "Short Drama API",
+      "description": "Reads sites that offer a short drama JSON API: catalog, search, episodes and playback addresses",
+      "provides": { "source": "Short drama JSON API" },
+      "fields": {
+        "endpoints": {
+          "label": "Site URLs (one HTTPS mirror per line)",
+          "help": "The first is the main site and the rest are backup mirrors, used automatically if it fails."
+        },
+        "referer": {
+          "placeholder": "Leave empty to use the main site’s home page",
+          "help": "The referring page sent with API and video requests."
+        },
+        "user_agent": { "placeholder": "Leave empty to use a desktop browser’s" },
+        "publish_pages": {
+          "label": "Publish pages (one per line, up to two)",
+          "help": "HTTPS pages used to find new mirrors. Leave empty to turn this off."
+        },
+        "auto_discover_mirrors": {
+          "label": "Find mirrors automatically",
+          "help": "Regularly updates the mirror list from the publish pages. Enter a publish page first."
+        }
+      },
+      "messages": {
+        "bad_type": "The API returned a field of the wrong type",
+        "not_json": "The API didn’t return JSON",
+        "bad_shape": "The API returned an unexpected format",
+        "api_failed": "The API reported a failure",
+        "ready": "The plugin works. Check each site in Online media.",
+        "no_category": "The site doesn’t have this category",
+        "no_list": "The API didn’t return a list of titles",
+        "bad_title": "The title ID is incorrect",
+        "bad_episode": "The title or episode ID is incorrect"
+      }
+    }
+  }
 }

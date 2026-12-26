@@ -1,6 +1,9 @@
 // WebDAV：把备份存到网盘。文件内容由主程序直接收发，这里只给出地址、改名、列目录和删除。
 // 内容在交给这里之前已经加密，插件拿不到明文。
 
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const NAME = /^fyms-[\w.-]+\.age$/
 const PART = '.part'
 
@@ -39,7 +42,7 @@ function request(method, address, options) {
   const response = http.fetch(address, { method, headers: { ...authorization(), ...extra.headers }, body: extra.body, bucket: extra.bucket })
   // 主程序会跟随跳转，但跳转后 PROPFIND、MKCOL 之类会变成 GET，结果不可信。让用户直接填跳转后的地址。
   if (method !== 'GET' && plain(response.url) !== plain(address)) {
-    fail('invalid_config', '服务器把请求转到了 ' + String(response.url).replace(/[?#].*$/, '') + '，请把 WebDAV 地址改成转过去的那个')
+    fail('invalid_config', t('moved', '服务器把请求转到了 {url}，请把 WebDAV 地址改成转过去的那个', { url: String(response.url).replace(/[?#].*$/, '') }))
   }
   return response
 }
@@ -56,19 +59,19 @@ function succeeded(status) {
 
 // refuse 把常见的状态码说成用户能照着做的话。
 function refuse(status, doing) {
-  if (status >= 300 && status < 400) fail('invalid_config', doing + '时服务器要求换一个地址，请把 WebDAV 地址改成跳转后的那个')
+  if (status >= 300 && status < 400) fail('invalid_config', t('redirected', '{doing}时服务器要求换一个地址，请把 WebDAV 地址改成跳转后的那个', { doing }))
   switch (status) {
-    case 401: fail('auth_required', '用户名或密码不对。多数网盘要用单独生成的应用密码，不能用登录密码')
-    case 403: fail('forbidden', doing + '被拒绝，没有这个目录的权限')
-    case 404: fail('invalid_config', doing + '时找不到这个地址，请检查 WebDAV 地址')
-    case 405: case 501: fail('invalid_config', '服务器不支持' + doing + '，这个地址可能不是 WebDAV')
-    case 409: fail('invalid_config', doing + '时上级目录不存在，请检查 WebDAV 地址和目录')
-    case 413: fail('forbidden', '文件太大，超过了网盘允许的单个文件大小')
-    case 423: fail('unavailable', doing + '时文件被锁定，请稍后再试')
-    case 429: fail('rate_limited', '网盘说请求太频繁，请稍后再试')
-    case 507: fail('forbidden', '网盘空间不足')
+    case 401: fail('auth_required', t('bad_login', '用户名或密码不对。多数网盘要用单独生成的应用密码，不能用登录密码'))
+    case 403: fail('forbidden', t('refused', '{doing}被拒绝，没有这个目录的权限', { doing }))
+    case 404: fail('invalid_config', t('no_address', '{doing}时找不到这个地址，请检查 WebDAV 地址', { doing }))
+    case 405: case 501: fail('invalid_config', t('not_webdav', '服务器不支持{doing}，这个地址可能不是 WebDAV', { doing }))
+    case 409: fail('invalid_config', t('no_parent', '{doing}时上级目录不存在，请检查 WebDAV 地址和目录', { doing }))
+    case 413: fail('forbidden', t('too_large', '文件太大，超过了网盘允许的单个文件大小'))
+    case 423: fail('unavailable', t('locked', '{doing}时文件被锁定，请稍后再试', { doing }))
+    case 429: fail('rate_limited', t('too_often', '网盘说请求太频繁，请稍后再试'))
+    case 507: fail('forbidden', t('full', '网盘空间不足'))
   }
-  fail('unavailable', doing + '失败，服务器返回 ' + status)
+  fail('unavailable', t('failed', '{doing}失败，服务器返回 {status}', { doing, status }))
 }
 
 const PROPS = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>' +
@@ -110,21 +113,21 @@ function lastSegment(href) {
 function ensureFolder() {
   const found = propfind(folderURL(), '0')
   if (found.status === 207) return
-  if (found.status !== 404 && found.status !== 409) refuse(found.status, '查看目录')
+  if (found.status !== 404 && found.status !== 409) refuse(found.status, t('do_look', '查看目录'))
   for (let depth = 1; depth <= folders.length; depth++) {
     const made = request('MKCOL', folderURL(depth))
     // 405：已经有了。有的服务器对已有的目录返回别的状态，最后统一再看一次目录在不在。
-    if (made.status === 401 || made.status === 403 || made.status === 507) refuse(made.status, '建目录')
+    if (made.status === 401 || made.status === 403 || made.status === 507) refuse(made.status, t('do_create', '建目录'))
   }
   const again = propfind(folderURL(), '0')
-  if (again.status !== 207) refuse(again.status, '建目录')
+  if (again.status !== 207) refuse(again.status, t('do_create', '建目录'))
 }
 
 // sizeOf 返回远端文件的大小，服务器没有给出时为 null。
 function sizeOf(name, bucket) {
   const found = propfind(fileURL(name), '0', bucket)
-  if (found.status === 404) fail('unavailable', '上传后在网盘上找不到文件，请稍后再试')
-  if (found.status !== 207) refuse(found.status, '核对文件')
+  if (found.status === 404) fail('unavailable', t('vanished', '上传后在网盘上找不到文件，请稍后再试'))
+  if (found.status !== 207) refuse(found.status, t('do_verify', '核对文件'))
   const entry = parseList(found.body)[0]
   return entry ? entry.size : null
 }
@@ -141,7 +144,7 @@ function discard(name) {
 }
 
 function checked(remoteId) {
-  if (!NAME.test(remoteId)) fail('not_found', '不是 FYMS 的备份文件')
+  if (!NAME.test(remoteId)) fail('not_found', t('not_backup', '不是 FYMS 的备份文件'))
   return remoteId
 }
 
@@ -167,18 +170,18 @@ const target = {
     const part = checked(q.name) + PART
     if (!succeeded(q.status)) {
       discard(part)
-      if (!q.status) fail('unavailable', '没有传完')
-      refuse(q.status, '上传')
+      if (!q.status) fail('unavailable', t('cut', '没有传完'))
+      refuse(q.status, t('do_upload', '上传'))
     }
     const size = settled((bucket) => sizeOf(part, bucket), until)
     if (size !== null && String(size) !== q.uploadId) {
       discard(part)
-      fail('unavailable', '传上去的文件不完整：' + size + ' 字节，应为 ' + q.uploadId + ' 字节')
+      fail('unavailable', t('part_size', '传上去的文件不完整：{size} 字节，应为 {expected} 字节', { size, expected: q.uploadId }))
     }
     const moved = request('MOVE', fileURL(part), { headers: { Destination: fileURL(q.name), Overwrite: 'T' } })
     if (!succeeded(moved.status)) {
       discard(part)
-      refuse(moved.status, '改名')
+      refuse(moved.status, t('do_rename', '改名'))
     }
     // 有的网盘改名说成功，留下的却是空文件。等过了大小仍不对就算失败，旧备份才不会被它顶掉。
     // 暂时还看不到、或没给大小的不算错：有的网盘要过几秒才列得出来，FYMS 清理旧备份前会再核对。
@@ -188,7 +191,7 @@ const target = {
     }, until)
     if (kept !== null && String(kept) !== q.uploadId) {
       discard(q.name)
-      fail('unavailable', '改名以后文件不完整：' + kept + ' 字节，应为 ' + q.uploadId + ' 字节')
+      fail('unavailable', t('final_size', '改名以后文件不完整：{size} 字节，应为 {expected} 字节', { size: kept, expected: q.uploadId }))
     }
     return { ok: true, data: { remoteId: q.name } }
   },
@@ -196,7 +199,7 @@ const target = {
   list() {
     const found = propfind(folderURL(), '1')
     if (found.status === 404) return { ok: true, data: { items: [] } } // 还没有备份过
-    if (found.status !== 207) refuse(found.status, '列目录')
+    if (found.status !== 207) refuse(found.status, t('do_list', '列目录'))
     // 空文件不是备份，不列出来，否则会占掉一个保留的位置。没给大小的写 0，表示不知道。
     const items = parseList(found.body).filter((entry) => !entry.folder && NAME.test(entry.name) && entry.size !== 0)
       .map((entry) => ({ remoteId: entry.name, name: entry.name, size: entry.size || 0, modifiedAt: entry.modifiedAt }))
@@ -209,7 +212,7 @@ const target = {
 
   remove(q) {
     const removed = request('DELETE', fileURL(checked(q.remoteId)))
-    if (!succeeded(removed.status) && removed.status !== 404) refuse(removed.status, '删除')
+    if (!succeeded(removed.status) && removed.status !== 404) refuse(removed.status, t('do_delete', '删除'))
     return { ok: true, data: null }
   },
 }
@@ -220,13 +223,13 @@ function test(q, ctx) {
   const name = 'fyms-test-' + ctx.callId.replace(/[^\w-]/g, '') + '.txt'
   const content = 'FYMS 测试文件，可以删除'
   const written = request('PUT', fileURL(name), { headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: content })
-  if (!succeeded(written.status)) refuse(written.status, '写文件')
+  if (!succeeded(written.status)) refuse(written.status, t('do_write', '写文件'))
   const read = request('GET', fileURL(name))
   const removed = request('DELETE', fileURL(name))
-  if (!succeeded(read.status)) refuse(read.status, '读文件')
-  if (read.body !== content) fail('unavailable', '写进去的文件读回来不一样，这个地址存不了备份')
-  if (!succeeded(removed.status)) refuse(removed.status, '删除文件')
-  return { ok: true, data: { message: '连接正常，可以读写' } }
+  if (!succeeded(read.status)) refuse(read.status, t('do_read', '读文件'))
+  if (read.body !== content) fail('unavailable', t('unequal', '写进去的文件读回来不一样，这个地址存不了备份'))
+  if (!succeeded(removed.status)) refuse(removed.status, t('do_remove', '删除文件'))
+  return { ok: true, data: { message: t('connected', '连接正常，可以读写') } }
 }
 
 definePlugin({ 'backup.target': target, test })

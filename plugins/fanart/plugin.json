@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.fanart",
   "name": "Fanart",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "从 Fanart.tv 补充海报、背景图和各季海报",
   "author": "FYMS",
   "homepage": "https://fanart.tv",
@@ -31,5 +31,37 @@
       "help": "在 fanart.tv 登录后，从 API 页面申请。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "description": "從 Fanart.tv 補充海報、背景圖和各季海報",
+      "settings": {
+        "api_key": { "label": "API 金鑰", "help": "在 fanart.tv 登入後，從 API 頁面申請。" }
+      },
+      "permissions": { "http": ["取海報和背景圖"] },
+      "messages": {
+        "probe_empty": "連上了，但取不到「肖申克的救贖」的圖片",
+        "connected": "連線正常，金鑰可用",
+        "bad_key": "Fanart 不認這個金鑰",
+        "slow_down": "Fanart 要求降低頻率",
+        "bad_status": "Fanart 傳回 {status}",
+        "unreadable": "Fanart 傳回的內容看不懂"
+      }
+    },
+    "en": {
+      "description": "Adds posters, backdrops and season posters from Fanart.tv",
+      "settings": {
+        "api_key": { "label": "API key", "help": "Sign in at fanart.tv and request one on the API page." }
+      },
+      "permissions": { "http": ["Get posters and backdrops"] },
+      "messages": {
+        "probe_empty": "Connected, but couldn’t get images for The Shawshank Redemption",
+        "connected": "Connected. The key works.",
+        "bad_key": "Fanart doesn’t accept this key",
+        "slow_down": "Fanart asked for fewer requests",
+        "bad_status": "Fanart returned {status}",
+        "unreadable": "Fanart’s response couldn’t be read"
+      }
+    }
+  }
 }

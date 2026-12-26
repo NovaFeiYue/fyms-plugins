@@ -3,6 +3,9 @@
 // 站点出的任何问题都要报成 unavailable：FYMS 会换下一个镜像，也不会因此暂停这个站点。
 // 只有对方明确说没有时才报 missing，否则片目会被当成已下架。
 
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const PAGE_SIZE = 20
 const MAX_EPISODES = 5000
 const LINES = [
@@ -22,14 +25,14 @@ const broken = (message) => failure('unavailable', message)
 // 文字和数字之外的类型说明返回的不是这个接口的内容，整份都不可信。
 function text(value) {
   if (value === undefined || value === null) return ''
-  if (typeof value !== 'string') throw broken('接口返回的字段类型不对')
+  if (typeof value !== 'string') throw broken(t('bad_type', '接口返回的字段类型不对'))
   return value
 }
 
 // 大于 0 的整数，返回去掉前导零的数字文字；不是时返回空。
 function positive(value) {
   if (value === undefined || value === null) return ''
-  if (typeof value !== 'string' && typeof value !== 'number') throw broken('接口返回的字段类型不对')
+  if (typeof value !== 'string' && typeof value !== 'number') throw broken(t('bad_type', '接口返回的字段类型不对'))
   const digits = String(value)
   if (!/^\d+$/.test(digits)) return ''
   const number = digits.replace(/^0+/, '')
@@ -46,7 +49,7 @@ function parseJSON(body) {
   try {
     return JSON.parse(source)
   } catch (e) {
-    throw broken('接口返回的不是 JSON')
+    throw broken(t('not_json', '接口返回的不是 JSON'))
   }
 }
 
@@ -54,13 +57,13 @@ const isObject = (value) => typeof value === 'object' && value !== null && !Arra
 
 function object(value) {
   if (value === undefined || value === null) return {}
-  if (!isObject(value)) throw broken('接口返回的格式不对')
+  if (!isObject(value)) throw broken(t('bad_shape', '接口返回的格式不对'))
   return value
 }
 
 function list(value) {
   if (value === undefined || value === null) return []
-  if (!Array.isArray(value)) throw broken('接口返回的格式不对')
+  if (!Array.isArray(value)) throw broken(t('bad_shape', '接口返回的格式不对'))
   return value.map(object)
 }
 
@@ -104,15 +107,15 @@ function request(site, method, path, wrapped) {
     throw error
   }
   const body = parseJSON(response.body)
-  if (body !== null && !isObject(body)) throw broken('接口返回的格式不对')
+  if (body !== null && !isObject(body)) throw broken(t('bad_shape', '接口返回的格式不对'))
   const status = body === null ? null : body.status
   if (status === undefined || status === null) {
-    if (wrapped) throw broken('接口返回的格式不对')
+    if (wrapped) throw broken(t('bad_shape', '接口返回的格式不对'))
     return { status: response.status, data: body, url: response.url }
   }
   if (status !== 1) {
-    if (!Number.isInteger(status)) throw broken('接口返回的格式不对')
-    throw broken(text(body.msg).trim() || '接口返回失败')
+    if (!Number.isInteger(status)) throw broken(t('bad_shape', '接口返回的格式不对'))
+    throw broken(text(body.msg).trim() || t('api_failed', '接口返回失败'))
   }
   return { status: response.status, data: body.data, url: response.url }
 }
@@ -167,7 +170,7 @@ function variants(value) {
 
 definePlugin({
   test() {
-    return { ok: true, data: { message: '插件正常。站点能不能用，到「在线媒体」里逐个检测' } }
+    return { ok: true, data: { message: t('ready', '插件正常。站点能不能用，到「在线媒体」里逐个检测') } }
   },
 
   source: {
@@ -183,7 +186,7 @@ definePlugin({
       const values = { page: q.page, size: PAGE_SIZE }
       if (q.category) {
         const known = q.site.categories.find((entry) => entry.id === q.category)
-        if (!known || q.keyword) throw failure('invalid_config', '站点没有这个分类')
+        if (!known || q.keyword) throw failure('invalid_config', t('no_category', '站点没有这个分类'))
         // 「全站」分类就是不分类
         if (!known.aggregate) {
           category = known
@@ -196,7 +199,7 @@ definePlugin({
         values.type = 'video'
       }
       const data = object(request(q.site, 'GET', path + query(values)).data)
-      if (data.items === undefined || data.items === null) throw broken('接口没有返回片目列表')
+      if (data.items === undefined || data.items === null) throw broken(t('no_list', '接口没有返回片目列表'))
       const pagination = object(data.pagination)
       return {
         ok: true, data: {
@@ -209,7 +212,7 @@ definePlugin({
     },
 
     detail(q) {
-      if (!positive(q.id)) throw failure('invalid_config', '片目编号不对')
+      if (!positive(q.id)) throw failure('invalid_config', t('bad_title', '片目编号不对'))
       const { data } = request(q.site, 'GET', '/api/videos/' + q.id)
       if (data === null) return { ok: true, data: { state: 'missing' } }
       let item, episodes
@@ -230,7 +233,7 @@ definePlugin({
     resolve(q) {
       const episode = /^(?:s\d+)?e(\d+)$/.exec(q.episode)
       const number = episode && positive(episode[1])
-      if (!positive(q.id) || !number) throw failure('invalid_config', '片目或分集编号不对')
+      if (!positive(q.id) || !number) throw failure('invalid_config', t('bad_episode', '片目或分集编号不对'))
       const path = '/api/videos/' + q.id
       let found = []
       try {

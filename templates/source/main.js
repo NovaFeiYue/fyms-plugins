@@ -4,6 +4,10 @@
 // 每次调用只管 q.site.endpoint 这一个地址，换镜像由 FYMS 做。站点出的问题都抛 unavailable，
 // 只有站点明确说没有这部片时才返回 missing，否则片目会被标成已下架。
 
+// 旧版 FYMS 没有 fyms，只显示原文。
+/** @type {Fyms.Texts['t']} */
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => String(values[name])) : fyms.t
+
 const PAGE_SIZE = 20
 
 definePlugin({
@@ -48,7 +52,7 @@ definePlugin({
 
   // 插件自己没有设置，也不知道有哪些站点，这里没有东西可以请求。
   test() {
-    return { ok: true, data: { message: '插件正常。站点能不能用，到「在线媒体」里逐个检测' } }
+    return { ok: true, data: { message: t('ready', '插件正常。站点能不能用，到「在线媒体」里逐个检测') } }
   },
 })
 
@@ -59,10 +63,10 @@ definePlugin({
  */
 function load(site) {
   const response = http.fetch(site.endpoint + '/' + (site.config.catalog || 'titles.json'), { headers: { 'User-Agent': site.userAgent, Referer: site.referer } })
-  if (response.status !== 200) throw failure('unavailable', '站点返回 ' + response.status)
+  if (response.status !== 200) throw failure('unavailable', t('bad_status', '站点返回 {status}', { status: response.status }))
   let films
   try { films = JSON.parse(response.body).films } catch (e) { /* 下面统一说明 */ }
-  if (!Array.isArray(films)) throw failure('unavailable', '站点返回的不是片单')
+  if (!Array.isArray(films)) throw failure('unavailable', t('not_list', '站点返回的不是片单'))
   // 海报地址相对片单文件，先补全，后面就不用再带着站点。
   return films.map(film => ({ ...film, files: film.files || [], poster: film.poster && url.resolve(site.endpoint + '/', film.poster) }))
 }

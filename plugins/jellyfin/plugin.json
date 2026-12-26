@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.jellyfin",
   "name": "Jellyfin 和 Emby",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "在音乐里搜索、浏览和播放自己 Jellyfin 或 Emby 服务器上的歌曲、专辑与歌单。Jellyfin 已实测，Emby 只做过模拟验证。",
   "author": "FYMS",
   "homepage": "https://jellyfin.org",
@@ -47,5 +47,88 @@
       "help": "用 API 密钥时填写。请选有权分享音乐的账号，这个账号能看到的音乐会提供给观众。个人令牌可留空。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "Jellyfin 和 Emby",
+      "description": "在音樂裡搜尋、瀏覽和播放自己 Jellyfin 或 Emby 伺服器上的歌曲、專輯與播放清單。Jellyfin 已實測，Emby 只做過模擬驗證。",
+      "settings": {
+        "url": { "label": "伺服器網址", "help": "保留反向代理的子路徑。區域網路伺服器需要在權限裡開啟「允許存取區域網路」。" },
+        "api_key": { "label": "API 金鑰或使用者權杖", "help": "在伺服器管理管理後台建立 API 金鑰，或使用已有的個人存取權杖。" },
+        "username": { "label": "使用者名稱或使用者編號", "help": "用 API 金鑰時填寫。請選有權分享音樂的帳號，這個帳號能看到的音樂會提供給觀眾。個人權杖可留空。" }
+      },
+      "provides": { "music": "音樂伺服器" },
+      "browse": { "home": "推薦", "albums": "專輯", "artists": "歌手", "playlists": "播放清單", "tracks": "歌曲" },
+      "messages": {
+        "bad_id": "內容編號無效",
+        "check_key": "請檢查 API 金鑰或使用者權杖",
+        "check_url": "請檢查伺服器網址",
+        "bad_key": "金鑰或權杖無效，請檢查設定",
+        "refused": "沒有權限讀取，請檢查帳號的音樂庫權限",
+        "too_often": "請求太頻繁，請稍後再試",
+        "gone": "找不到這項內容",
+        "unavailable": "伺服器暫時無法提供內容",
+        "incomplete": "伺服器傳回的內容不完整，請檢查網址",
+        "no_users": "讀取使用者清單失敗",
+        "check_user": "請檢查使用者名稱或使用者編號",
+        "bad_cover": "封面網址無效",
+        "no_type": "不支援這種內容",
+        "bad_list": "清單不完整",
+        "no_details": "伺服器沒有傳回完整資料",
+        "no_list": "不支援這種清單",
+        "newest": "最近新增",
+        "new_songs": "新歌",
+        "playlists": "播放清單",
+        "no_audio": "沒有歌曲的音訊資訊",
+        "original": "原音質",
+        "connected": "連線正常，可以讀取歌曲",
+        "connected_empty": "連線正常，帳號還看不到歌曲"
+      }
+    },
+    "en": {
+      "name": "Jellyfin and Emby",
+      "description": "Search, browse and play songs, albums and playlists from your own Jellyfin or Emby server in Music. Tested with Jellyfin. Emby has only been checked with a simulated server.",
+      "settings": {
+        "url": {
+          "label": "Server URL",
+          "help": "Keep the subpath if you use a reverse proxy. For a server on your local network, turn on Allow local network access under Permissions."
+        },
+        "api_key": {
+          "label": "API key or user token",
+          "help": "Create an API key in the server’s dashboard, or use an existing personal access token."
+        },
+        "username": {
+          "label": "Username or user ID",
+          "help": "Required with an API key. Choose an account whose music you may share, because viewers get everything it can see. Leave empty with a personal token."
+        }
+      },
+      "provides": { "music": "Music server" },
+      "browse": { "home": "For you", "albums": "Albums", "artists": "Artists", "playlists": "Playlists", "tracks": "Songs" },
+      "messages": {
+        "bad_id": "The item ID isn’t valid",
+        "check_key": "Check the API key or user token",
+        "check_url": "Check the server URL",
+        "bad_key": "The key or token isn’t valid. Check the settings.",
+        "refused": "No permission to read. Check the account’s access to the music library.",
+        "too_often": "Too many requests. Try again later.",
+        "gone": "This item wasn’t found",
+        "unavailable": "The server can’t provide content right now",
+        "incomplete": "The server’s response is incomplete. Check the URL.",
+        "no_users": "Couldn’t read the user list",
+        "check_user": "Check the username or user ID",
+        "bad_cover": "The cover address isn’t valid",
+        "no_type": "This type of content isn’t supported",
+        "bad_list": "The list is incomplete",
+        "no_details": "The server didn’t return complete details",
+        "no_list": "This kind of list isn’t supported",
+        "newest": "Recently added",
+        "new_songs": "New songs",
+        "playlists": "Playlists",
+        "no_audio": "The song has no audio information",
+        "original": "Original quality",
+        "connected": "Connected. Songs can be read.",
+        "connected_empty": "Connected, but the account can’t see any songs yet."
+      }
+    }
+  }
 }

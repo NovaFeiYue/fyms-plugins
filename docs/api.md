@@ -2,7 +2,7 @@
 
 类型文件 [index.d.ts](../sdk/index.d.ts) 列出了全部字段，编辑器会读它。这里写各项的含义和限制。
 
-现在的接口版本是 1.3，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.3」的内容时，清单里写 `"host": ">=1.3"`，1.1、1.2 的同理；不用的写 `>=1.0`，旧版 FYMS 也能装。
+现在的接口版本是 1.8，扩展点都是试验状态，字段还可能改。用到标着「要接口 1.6」的内容时，清单里写 `"host": ">=1.6"`，别的版本同理；写着「旧版会忽略」的可以不提高；不用的写 `>=1.0`，旧版 FYMS 也能装。
 
 ## 安装包
 
@@ -14,9 +14,10 @@
 | `main.js` | 代码，必须有。UTF-8 编码的普通脚本，不能用 `import` 和 `export` |
 | `README.md` | 插件页「说明」里显示，写给用户看。可以用 Markdown 的标题、列表、表格、链接、代码和粗体。HTML 标签当成文字，图片不显示，链接要写完整的 `http` 或 `https` 地址 |
 | `CHANGELOG.md` | 更新记录，每个版本一段，标题里写版本号，新的在前 |
+| `README.<语言>.md`、`CHANGELOG.<语言>.md` | 上面两样的译文，可以没有，见「[多种语言](#多种语言)」 |
 | `icon.png` | 图标，见下面「图标」 |
 
-安装包不超过 5 MB。
+安装包不超过 5 MiB，解包后总计不超过 20 MiB，最多 64 个文件。说明和更新记录各显示前 256 KiB。
 
 ## 图标
 
@@ -100,6 +101,113 @@
 
 没填又没有默认值的项，`config` 里没有这个键。
 
+## 多种语言
+
+FYMS 的界面有简体中文（`zh-CN`）、繁体中文（`zh-TW`）和英文（`en`）。插件自己带译文，页面按看的人选的语言显示，没有译文的显示原文。原文是英文的插件，可以用 `zh-CN` 带中文。
+
+都可以不写，写错了也不影响安装，`fp check` 会用「译文」开头的几行说明缺了什么、哪里不对。
+
+### 清单里的文字
+
+写在清单的 `i18n` 里：
+
+```json
+{
+  "name": "我的音乐",
+  "description": "一句话说明",
+  "i18n": {
+    "zh-TW": { "name": "我的音樂", "description": "一句話說明" },
+    "en": {
+      "name": "My Music",
+      "description": "What it does in one sentence",
+      "settings": {
+        "source": {
+          "label": "Source",
+          "help": "Where songs come from",
+          "options": { "official": "Official", "server": "Compatible server" }
+        }
+      },
+      "permissions": { "http": ["Search and play songs"], "anyHost": "Connect to the server you enter" },
+      "provides": { "music": "My Music", "account": "My Music account" },
+      "browse": { "charts": "Charts" },
+      "messages": { "vip_needed": "“{song}” needs a membership" }
+    }
+  }
+}
+```
+
+| 字段 | 对应的原文 |
+| --- | --- |
+| `name`、`description` | 同名字段。译文最多 60、300 个字 |
+| `settings.<key>` | 设置项的 `label`、`help`、`placeholder`。`options` 的键是选项的 `value` |
+| `permissions.http` | `permissions.http` 各组的 `reason`，条数和次序要一样 |
+| `permissions.anyHost` | `permissions.anyHost.reason` |
+| `provides.<type>` | 那个扩展点 `options.label` 的译文 |
+| `browse.<node>` | 音乐源 `options.browse` 里各个入口的 `label` |
+| `fields.<key>` | 在线源 `options.fields` 里各项的文字，写法和 `settings` 相同 |
+| `messages.<代码>` | 代码里 `fyms.t` 的译文，见下面 |
+
+### 代码里的文字
+
+插件返回给人看的话，用 `fyms.t(代码, 原文, 参数)` 写，译文放在清单的 `messages` 里。要接口 1.8：
+
+```js
+// 旧版 FYMS 没有 fyms，只显示原文。只给新版用的插件不用写这一段，直接用 fyms.t。
+const t = typeof fyms === 'undefined'
+  ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、'))
+  : fyms.t
+
+definePlugin({
+  music: {
+    resolve(q) {
+      const song = find(q.ref.id)
+      if (song.vip) return { ok: true, data: { variants: [], denied: { reason: 'vip', message: t('vip_needed', '《{song}》要开通会员才能听', { song: song.name }) } } }
+      // ……
+    },
+  },
+  test() { return { ok: true, data: { message: t('connected', '连接正常') } } },
+})
+
+function check(response) {
+  if (response.status !== 200) throw Object.assign(new Error(t('bad_status', '网站返回 {status}', { status: response.status })), { code: 'unavailable' })
+}
+```
+
+```json
+"zh-TW": { "messages": { "vip_needed": "《{song}》要開通會員才能聽", "connected": "連線正常", "bad_status": "網站傳回 {status}" } },
+"en": { "messages": { "vip_needed": "“{song}” needs a membership", "connected": "Connected", "bad_status": "The site returned {status}" } }
+```
+
+得到的是普通的字符串，原来能写文字的地方都能用：返回的字段、`new Error()`、和别的文字拼在一起。你不用知道看的人用哪种语言，几种语言会一起交给 FYMS，存进缓存和数据库以后也能换。
+
+- **要翻的**：登录步骤、按钮和提示，会员名称，`test` 的结果，错误说明，不能听的原因，分区和分类的名字，音质名，你自己起的名字（例如「每日推荐」）。
+- **不翻的**：歌名、片名、简介、歌单标题、分类里来自网站的名字、用户起的名字。它们是内容，照原样给。
+- 代码用小写字母、数字、下划线和点，以字母开头，写成字符串，不要拼接，否则 `fp check` 查不到。意思变了就换一个新的代码。
+- 参数写成 `{name}`，值是文字、数字，或者文字的数组（按语言用「、」或逗号连起来）。值可以是另一个 `t()`。
+- 一句话写完整，不要拆成几段拼，各种语言的语序不一样。`'连接失败：' + e.message` 这种后面接一段说明的，写成 `t('failed', '连接失败：{reason}', { reason: e.message })`。FYMS 的函数抛出的错误本来就有几种语言，这样写不会丢。
+- 译文里还能写 `{count:number}`（带千分位）和 `{count|song|songs}`（1 用前一个，其余用后一个）。原文里只写 `{count}`，上面那段给旧版用的代码不认识别的写法。
+- 译文要的参数没有给、没有这个代码时显示原文。译文最多 500 个字，当成纯文字显示，不能带 HTML。
+- 按钮这些地方很窄，英文要短：`submit` 和 `action.label` 的译文最多 30 个字，超过会截断。
+- `t()` 的结果里带着几种语言，不要拿它比较、当键、匹配正则、算长度或截断。先用原来的值判断、截好，再放进 `t()`。`fp check` 能查出直接这样写的。
+- 登录步骤的 `state` 里不要放 `t()` 的结果，读回来只剩原文。放原来的值，用到时再写成话。
+- 想存起来以后再显示的，直接把 `t()` 的结果放进 `store`，读出来仍然有几种语言。写日志、发请求时自动只留原文。
+
+不要自己判断语言、只返回一种：很多结果是大家共用一份的，看的人各用各的语言。
+
+`fp dev` 里，返回的内容旁边多出来的 `字段名_i18n` 就是译文，由 FYMS 加上，不用自己写。
+
+### 说明和更新记录
+
+在 `README.md`、`CHANGELOG.md` 旁边放 `README.en.md`、`CHANGELOG.en.md`、`README.zh-TW.md`、`CHANGELOG.zh-TW.md`，会一起打包。更新记录的标题照样写版本号，升级提示才找得到这一版的说明。
+
+### 内容用什么语言
+
+网站本身分语言时（例如搜索结果可以要中文名或英文名），看 `ctx.language`：它是后台「服务器语言」选的，取值 `zh-CN`、`zh-TW`、`en`，不是正在看的人的语言。要接口 1.8，旧版没有，写 `ctx.language || 'zh-CN'`。改了服务器语言以后，音乐的内容重新取，别的扩展点已经存着的到期以后才换。
+
+### 旧版 FYMS
+
+旧版不认识 `i18n`，照样能装，显示原文，所以加译文不用提高 `engines.host`。只有 `i18n` 里同一层的两个键只差大小写时，旧版会拒绝安装，`fp check` 会提醒。
+
 ## 方法怎么写
 
 ```js
@@ -117,6 +225,8 @@ definePlugin({
 | `deadlineMs` | 最迟什么时候返回，Unix 毫秒。到时间没有返回就中止 |
 | `attempt` | 第几次尝试 |
 | `instanceId`、`callId` | 哪一份配置、哪一次调用 |
+| `host` | 这个 FYMS 的接口版本，例如 `1.7`。1.7 之前没有这个字段，所以有它就能用 1.7 的写法 |
+| `language` | 内容用什么语言，见「[内容用什么语言](#内容用什么语言)」。要接口 1.8 |
 
 返回值是下面两种之一，可以用 `async` 函数：
 
@@ -138,6 +248,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `cache` | `{ store, maxAgeSec }`，内容能存多久。`store` 是 `none`、`memory` 或 `disk`。弹幕的 `fetch` 和音乐源会用到。弹幕只有 `disk` 会保存，最长 30 天；不写时存 7 天，新片存 6 小时 |
 | `degraded` | 为真表示只用后备方式得到，稍后值得再试 |
 | `warnings` | 提醒的文字，数组 |
+| `credential` | 对方换了登录信息时，交回整份新的凭据，见「账号」。要接口 1.6，旧版会忽略 |
 
 ## 错误代码
 
@@ -154,7 +265,7 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `unsupported` | 不支持这种请求 |
 | `internal` | 插件自己的错误。没有 `code` 的错误都算这个 |
 
-`message` 直接显示给用户，写清楚怎么回事、该怎么办，不要写英文术语，也不要带密钥。
+`message` 直接显示给用户，写清楚怎么回事、该怎么办，不要写英文术语，也不要带密钥。用 `fyms.t` 写就有几种语言，见「[多种语言](#多种语言)」。
 
 连续 5 次 `unavailable` 或 `internal` 会让这份配置暂停，从 1 分钟起，最长 30 分钟。用户改了设置或测试成功后恢复。
 
@@ -361,12 +472,13 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `auth` | 每个方法要不要账号：`none`（不写就是它）、`optional`、`required`。写操作总是要账号，不用写 |
 | `write` | 支持哪些写操作：`favorite.track`、`favorite.album`、`favorite.artist`、`favorite.playlist`、`playlist.create`、`playlist.delete`、`playlist.add`、`playlist.remove` |
 | `lyrics` | 能给哪些歌词，没有就不写 |
+| `mv` | 能给 MV 时写，例如 `{ "search": true, "auth": "optional" }`，见下面「MV」。要接口 1.4，旧版会忽略 |
 | `links` | 能认哪些网站的链接，写法与网站许可相同 |
-| `maxCache` | 最多缓存多久，用户只能调短。不写 `audioDays` 时音频不会存到磁盘 |
+| `maxCache` | 最多缓存多久，用户只能调短。不写 `audioDays` 或写 0 时音频不会存到磁盘；写了的，管理员可以选择一直保留 |
 
 `auth` 写 `none` 的方法，FYMS 调用时不带账号，结果可以给所有人共用。不登录也能用的尽量写 `none`。
 
-**账号私密的歌单不能给别人看**：`get`、`children`、`parseLink` 写 `optional` 时，看不了账号个人内容的人打开歌单，FYMS 不带账号来问，`credential` 是 `null`。这时上游说私密、没有或要登录都行，抛 `forbidden`、`not_found` 或 `auth_required`，FYMS 不会把歌单标成已下架。写 `required` 的总是带着账号，插件要自己保证不返回私密的歌单，所以能写 `optional` 就不要写 `required`。
+**账号私密的歌单不能给别人看**：`get`、`children`、`parseLink` 写 `optional` 时，看不了账号自己内容的人（没有打开时管理员也算）打开歌单，FYMS 不带账号来问，`credential` 是 `null`。这时上游说私密、没有或要登录都行，抛 `forbidden`、`not_found` 或 `auth_required`，FYMS 不会把歌单标成已下架。写 `required` 的总是带着账号，插件要自己保证不返回私密的歌单，所以能写 `optional` 就不要写 `required`。
 
 封面和音频由 FYMS 按清单里的网站许可去取，它们的域名也要写进 `permissions.http`。
 
@@ -377,12 +489,13 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 | `home`、`charts` | 推荐、全部榜单，返回 `sections` |
 | `playlists`、`artists`、`albums`、`tracks` | 歌单广场、歌手、新碟、新歌，分类放在 `filters` 里 |
 | `radios` | 电台 |
-| `my.liked`、`my.playlists`、`my.albums`、`my.artists`、`my.daily`、`my.recent`、`my.radio` | 账号自己的内容，`auth` 必须写 `required`。默认只有管理员看得到 |
+| `my.liked`、`my.playlists`、`my.albums`、`my.artists`、`my.daily`、`my.recent`、`my.radio` | 账号自己的内容，`auth` 必须写 `required`。默认谁都看不到，由管理员选只给自己还是给所有人 |
 
 | 方法 | 什么时候要写 | 时限 |
 | --- | --- | --- |
 | `search`、`get`、`children`、`resolve` | `types` 不为空，没有写 `fillOnly` | 8、10、10、8 秒 |
 | `browse`、`lyrics`、`parseLink` | 声明了对应的选项 | 10、10、8 秒 |
+| `resolveMv` | 声明了 `mv` | 8 秒 |
 | `searchAll`、`suggest`、`hot`、`getTracks`、`match`、`image` | 可以不写 | 5、5、5、15、8、5 秒 |
 | `favorite`、`isFavorite`、`playlistCreate`、`playlistDelete`、`playlistAdd`、`playlistRemove` | 声明了对应的 `write` | 10 秒 |
 
@@ -393,12 +506,28 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 - 能补专辑封面、歌手图的，在 `search` 里写 `album`、`artist`，这时还要有 `search` 方法。
 - 不能写 `browse`、`links`、`write`、`perInstance`。
 
+**MV**：清单写 `mv`，有这几处：
+
+| 在哪里 | 做什么 |
+| --- | --- |
+| 歌曲的 `mv` | 这首歌的 MV 的编号。搜索、歌单这些列表里就要带上，不要为它另外发请求；没有就不写 |
+| `get`，`ref.type` 是 `mv` | 一个 MV 的资料：`title`、`artists`、`cover`、`durationMs`、`releaseDate`、`playCount`。明确放不了的写 `access: "unavailable"`，页面上就不会出现入口 |
+| `children`，`ref.type` 是 `artist`、`relation` 是 `mvs` | 一位歌手的 MV |
+| `search`，`type` 是 `mv` | 搜 MV，写了 `"search": true` 才会来问。本地的歌靠它按歌名和歌手找 MV |
+| `resolveMv({ ref, hint?, height, exclude? })` | 播放地址，返回 `{ variants, available?, denied? }` |
+
+- `mv.auth` 是 `resolveMv` 要不要账号，取值和 `auth` 里的一样，不写就是 `none`。不要写进 `auth`，也不要把 `mv` 写进 `types` 和 `search`：旧版 FYMS 会因为不认识而装不上。
+- 清晰度用画面的高度表示，例如 480、720、1080。竖着的视频写短的那一边。
+- **只收 H.264 的 MP4**，而且要能从中间取（支持 `Range`）。FYMS 只负责转发，不转换视频，也不存。
+- 视频的域名也要写进 `permissions.http`。
+- 放多清楚由管理员定，默认不放。没有打开时，FYMS 不会来问任何 MV 的内容。
+
 参数和返回的全部字段见类型文件里 `Music` 开头的部分。要注意的：
 
 - **`ref.id` 只放上游不变的编号**，最长 128 个字节。隔几年只凭它也要能查详情、取歌词、取播放地址。省请求用的别的编号放进 `hint`，FYMS 会存着，以后原样交回；它可能没有，也可能是旧的。
 - **搜不到、没有歌词时返回空的列表**，不要抛 `not_found`。`not_found` 只表示上游明确说没有这一项了，歌会被标成已下架。
 - **歌手有译名、别名的，写进 `aliases`**，例如歌手是「周杰倫」、别名是 `["Jay Chou"]`。FYMS 认同一首歌时不分繁简，但不会自己猜译名：你给了，别的来源里写着 Jay Chou 的才对得上。歌曲、专辑的 `artists` 里每一位各写各的；`parseLink` 的 `list` 里写在每首歌上。要接口 1.3，旧版会忽略。
-- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 给管理员看（后台「试一试」和「最近的问题」），写清楚怎么办；观众只看到「这首歌暂时放不了」。
+- **没有权限听不算出错**：能取的档位照给，一个都没有就返回空的 `variants` 加 `denied`，`reason` 是 `vip`、`purchase`、`account`、`region`、`removed` 或 `other`。`message` 给管理员看（后台「试听」和「最近的问题」），写清楚怎么办；观众只看到「这首歌暂时放不了」。
 - `resolve` 的 `tier` 是用户想要的最高档，返回不超过它的几档，从好到差。有地址不等于能下载，FYMS 会逐个试，都不行时带上 `exclude` 再问一次，插件不用先查。
 - **写操作一次最多 50 项，要在时限内返回**。来不及发的，在 `failed` 里写 `{ id, message, later: true }`，FYMS 会接着再调一次，只带这些；一项都没有写成时不再调。上游说太频繁时，另外写 `retryAfterMs`（和 `done` 同级），FYMS 就停下，这次剩下的都不再发。`later` 只能用在确实没有发出去的项上：FYMS 不重试可能已经写成的。旧版 FYMS 会忽略这两个字段，把它们当成没有写成。
 - 只给试听时写上 `preview`。所有来源都没有完整版时才会用，页面会标明。
@@ -419,27 +548,38 @@ throw Object.assign(new Error('访问令牌不对'), { code: 'auth_required' })
 
 | 方法 | 参数 | 返回的 `data` |
 | --- | --- | --- |
-| `methods` | `{}` | `{ items: [{ id, label, kind, help? }] }`，`kind` 是 `qrcode`、`password`、`sms`、`cookie` 或 `token` |
+| `methods` | `{}` | `{ items: [{ id, label, kind, help? }] }`，`kind` 是 `qrcode`、`password`、`sms`、`cookie` 或 `token`。`help` 可以换行，步骤多时一行写一步 |
 | `start` | `{ method }` | 登录的一步，见下 |
 | `poll` | `{ state, input? }` | 登录的一步。反复调用，直到 `done` 或 `failed` |
 | `refresh` | `{}` | `done` 和新的凭据 |
 | `status` | `{}` | `{ state, profile? }`，`state` 是 `ok`、`limited` 或 `expired` |
 | `logout`（可以不写） | `{}` | `null` |
 
-登录的一步是 `{ step, state?, message?, qr?, form?, pollAfterMs?, expiresAt?, credential?, profile? }`：
+登录的一步是 `{ step, state?, message?, qr?, form?, submit?, action?, pollAfterMs?, expiresAt?, expired?, credential?, profile? }`：
 
 | `step` | 含义 |
 | --- | --- |
-| `form` | 要用户填写，写上 `form: [{ key, label, type, placeholder? }]`，`type` 是 `text` 或 `secret`。填好的内容在下一次 `poll` 的 `input` 里 |
+| `form` | 要用户填写，写上 `form: [{ key, label, type, placeholder? }]`，`type` 是 `text` 或 `secret`。填好的内容在下一次 `poll` 的 `input` 里。按钮见下面的「表单的按钮」 |
 | `qrcode` | 显示二维码，写上 `qr.image`（`data:` 开头的 PNG、JPEG 或 GIF）或 `qr.text`。`qr.link` 是在手机上可以直接打开的地址 |
 | `waiting` | 等用户在手机上确认 |
 | `done` | 成功，必须有 `credential` |
-| `failed` | 没有成功，在 `message` 里写原因 |
+| `failed` | 没有成功，在 `message` 里写原因。只是二维码过期了时加上 `expired: true`，页面会自动换一张新的（要接口 1.5，旧版会忽略，显示 `message`） |
 
 - `state` 由下一次 `poll` 原样交回，只留在服务端，不会发给浏览器。不要放在 `store` 里，两个人可能同时登录。
-- **`credential` 是任意 JSON 对象，最多 16 KB**，FYMS 加密保存，调用时从全局的 `credential` 读。它是只读的，只有 `poll` 和 `refresh` 返回的才会保存。里面写上 `expiresAt`（Unix 毫秒），FYMS 会在剩下三分之一有效期时调用 `refresh`；想自己定时间就写 `refreshAfter`。
-- 别的方法抛 `auth_expired` 时，FYMS 先续期，再重试一次原来的调用，`ctx.attempt` 是 2。插件不要自己在别的方法里续期。
+- **表单的按钮**（要接口 1.7，旧版会忽略，只有一个「登录」按钮）：
+  - `submit` 是按钮文字，例如 `发送验证码`，最多 12 个字，不写是「登录」。
+  - 写了 `submit`，`form` 可以是空的，页面只显示 `message` 和按钮。点了以后 `poll` 的 `input` 是 `{}`；平常的轮询没有 `input`，用 `if (q.input)` 分辨。
+  - `action: { key, label, waitMs? }` 是次要按钮，例如 `{ key: 'resend', label: '重新发送', waitMs: 60000 }`。点了以后 `input` 里只有 `{ resend: '1' }`，没有填的内容。`waitMs` 期间不能点，页面显示倒计时。
+  - 旧版没有这两个按钮，空的 `form` 会出错。想让旧版也能用，先看 `ctx.host`，没有时换成要填内容的写法。
+  - 发短信这类不能重复的事，只在有 `input` 时做：没有 `input` 的 `poll` 断网时，FYMS 会自己再问。
+- **`credential` 是任意 JSON 对象，最多 16 KB**，FYMS 加密保存，调用时从全局的 `credential` 读。它是只读的，改它不会保存；要换新的，由 `poll`、`refresh` 或下面说的结果里的 `credential` 交回。里面写上 `expiresAt`（Unix 毫秒），FYMS 会在剩下三分之一有效期时调用 `refresh`；想自己定时间就写 `refreshAfter`。
+- 别的方法抛 `auth_expired` 时，FYMS 先续期，再重试一次原来的调用，`ctx.attempt` 是 2。插件不要自己在别的方法里续期。音乐源的 `resolve` 写了 `optional` 的，续不上时这一次不带账号再问一次，所以不登录也能放的照样能放。
+- **对方在平常的请求里换了登录信息**（例如回答里带着新的 Cookie）时，把整份新的凭据写在结果的 `credential` 里：`return { ok: true, data, credential: { ...credential, cookie } }`。FYMS 存下来，以后的调用用新的。要接口 1.6，旧版会忽略。
+  - 只有带着账号的调用、成功的结果才存。名字、会员、什么时候续期都不变，写在里面的 `expiresAt`、`refreshAfter` 不起作用。
+  - 这期间续过期、换过账号的不存；同一份配置 10 秒内只存第一次。所以每次都和 `credential` 比，不一样就交回，不要自己记「已经交过」。
+  - 只在要紧的内容变了时交回。每次请求都变、丢了也不影响登录的，隔一小时再存一次就够。
 - **`refresh` 只在对方明确说失效时抛 `auth_required`**，账号会标成要重新登录。网络不通抛 `unavailable`，FYMS 过一小时再试。
+- 扫码的结果要从 WebSocket 连接里等时，用下面的 `ws`。
 - `ctx.account` 是 `{ id, scope }`。重新登录后 `id` 会变，存在 `store` 里、跟账号有关的内容要跟着换。
 - 日志和错误文字里的凭据会自动打码，但仍然不要主动写出来。
 
@@ -465,7 +605,7 @@ const response = http.fetch('https://api.example.com/items', {
 - 默认的 `User-Agent` 是一个普通的浏览器。网站要求写明自己是谁时，在 `headers` 里设 `User-Agent`。
 - 返回的 `headers` 的名字是标准写法，例如 `response.headers['Content-Type']`。
 - 取图片等二进制内容时写 `encoding: 'base64'`，得到 base64 文字；写 `encoding: 'bytes'` 得到 `Uint8Array`。`body` 也可以直接给 `Uint8Array`。后两样要接口 1.2。
-- 默认跟随跳转。跳到别的网站（域名或端口不同，或从 https 到 http）时，只带 `Accept`、`User-Agent`、`Range`、`Content-Type`、你自己写的 `Referer` 这类说明内容的请求头，`Authorization`、`Cookie`、`X-API-Key` 等都不带。写 `redirect: 'manual'` 时原样返回 3xx，自己读 `Location` 和 `Set-Cookie`，要接口 1.2。
+- 默认跟随跳转。跳到别的网站（域名或端口不同，或从 https 到 http）时，只带 `Accept`、`User-Agent`、`Range`、`Content-Type`、你自己写的 `Referer` 这类说明内容的请求头，`Authorization`、`Cookie`、`X-API-Key` 等都不带。如果跨站跳转还需要重发请求正文（307、308），直接返回该跳转响应。写 `redirect: 'manual'` 时原样返回 3xx，自己读 `Location` 和 `Set-Cookie`，要接口 1.2。
 - `bucket` 指定用哪个限速桶，默认排队等。写 `wait: false` 时轮不到就抛 `rate_limited`。
 
 抛出的错误有 `code`、`message`，多数还有 `reason`：
@@ -481,6 +621,26 @@ const response = http.fetch('https://api.example.com/items', {
 | `invalid_request` | 地址不对、桶名没有声明、设置了不允许的请求头 |
 
 多数时候不用处理，让它抛出去就行：说明已经写好了，用户看得懂。
+
+### `ws`
+
+登录时保持一条 WebSocket 连接，给扫码结果只从长连接通知的网站用。要接口 1.5。
+
+```js
+const id = ws.open('wss://push.example.com/login', { protocols: ['mqtt'], headers: { Origin: 'https://example.com' } })
+ws.send(id, new Uint8Array([1, 2]))      // 也可以发文字。已经断开时返回 false
+const got = ws.receive(id, 2000)         // 最多等 2 秒，不写就不等
+// got 是 { data, closed, reason }。data 是 Uint8Array 或文字，没有新消息时是 null
+ws.close(id)
+```
+
+- **只有 `account` 的 `start` 和 `poll` 能用。** 连接由 FYMS 拿着，把编号放进 `state`，下一次 `poll` 接着用。登录成功、失败、取消，或插件停用、换版本时自动断开。
+- 两次 `poll` 之间收到的都留着，`receive` 按先后一条一条给。
+- 连接断了不抛错：`closed` 是 `true`，`reason` 是 `closed`（对方断开）、`expired`（开满 5 分钟）、`too_large`（内容太多）或 `gone`（没有这条连接）。这时一般返回 `failed`，让用户重新扫码。
+- 只能连清单里写了 `ws` 的网站，只能用 `wss`，见[权限说明](./permissions.md)。
+- 每个插件同时最多 2 条，一条最多开 5 分钟。一条消息最多 64 KB，一条连接收、发各最多 1 MB。
+- FYMS 每 25 秒发一次 ping，不用自己保持。协议自己要的心跳（例如 MQTT 的 PINGREQ）要在 `poll` 里发，用户把网页切到后台时会停。
+- **想让旧版 FYMS 也能装**，`engines.host` 不用提高，写 `if (typeof ws === 'undefined')`，没有时不列出这种登录方式。
 
 ### `store`
 
@@ -510,6 +670,7 @@ for (const item of page.find('.list > li')) {
 
 | 函数 | 说明 |
 | --- | --- |
+| `fyms.t(代码, 原文, 参数)` | 写一句有几种语言的话，见「[代码里的文字](#代码里的文字)」。要接口 1.8 |
 | `log(...)` | 写进插件日志。一次调用最多 200 行，每行最多 4 KB |
 | `url.queryEscape(text)` | 编码查询参数里的值 |
 | `url.resolve(base, href)` | 把相对地址补全 |

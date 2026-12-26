@@ -1,6 +1,9 @@
 // Subsonic / OpenSubsonic 服务器（Navidrome、Gonic、Airsonic 等）当音乐源。
 // 接口说明：https://opensubsonic.netlify.app 。老服务器没有的新接口都有后备办法。
 
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const MINUTE = 60, HOUR = 60 * MINUTE, DAY = 24 * HOUR // 秒
 const API_VERSION = '1.13.0' // 支持令牌登录的最低版本。写高了，老服务器会拒绝
 
@@ -27,10 +30,10 @@ const base = text(config.url).replace(/[?#].*$/, '').replace(/\/+$/, '').replace
 // signature 是网址里的登录信息。盐固定，同样的内容每次地址都一样。
 function signature() {
   if (config.auth === 'apikey') {
-    if (!config.api_key) throw fail('invalid_config', '还没有填 API 密钥')
+    if (!config.api_key) throw fail('invalid_config', t('no_key', '还没有填 API 密钥'))
     return { apiKey: config.api_key }
   }
-  if (!config.username || !config.password) throw fail('invalid_config', '还没有填用户名或密码')
+  if (!config.username || !config.password) throw fail('invalid_config', t('no_login', '还没有填用户名或密码'))
   if (store.get(plainKey())) return { u: config.username, p: 'enc:' + bytes.toHex(bytes.fromText(config.password)) }
   const salt = crypto.sha256('fyms.subsonic ' + config.username + ' ' + base).slice(0, 16)
   return { u: config.username, t: crypto.md5(config.password + salt), s: salt }
@@ -70,29 +73,29 @@ function ask(method, params, options) {
 // refused 和 explain 的说明会接在源的名字后面显示，所以开头不写「服务器」。
 function refused(status) {
   switch (status) {
-    case 401: case 403: return fail('invalid_config', '前面还有一道登录（返回 ' + status + '）。请填能直接打开音乐服务器的地址')
-    case 404: return Object.assign(fail('invalid_config', '这个地址不是 Subsonic 服务器，请检查服务器地址'), { missing: true })
-    case 410: case 501: return Object.assign(fail('unsupported', '服务器不支持'), { missing: true })
-    case 429: return fail('rate_limited', '请求太频繁，请稍后再试')
+    case 401: case 403: return fail('invalid_config', t('gate', '前面还有一道登录（返回 {status}）。请填能直接打开音乐服务器的地址', { status }))
+    case 404: return Object.assign(fail('invalid_config', t('not_subsonic', '这个地址不是 Subsonic 服务器，请检查服务器地址')), { missing: true })
+    case 410: case 501: return Object.assign(fail('unsupported', t('server_lacks', '服务器不支持')), { missing: true })
+    case 429: return fail('rate_limited', t('too_often', '请求太频繁，请稍后再试'))
   }
-  if (status >= 500) return fail('unavailable', '出错了，返回 ' + status)
-  return fail('invalid_config', '返回的不是 Subsonic 的内容，请检查服务器地址')
+  if (status >= 500) return fail('unavailable', t('bad_status', '出错了，返回 {status}', { status }))
+  return fail('invalid_config', t('not_answer', '返回的不是 Subsonic 的内容，请检查服务器地址'))
 }
 
 function explain(code, message) {
   switch (code) {
-    case 40: return fail('invalid_config', '用户名或密码不对，请在插件设置里改')
-    case 41: return fail('invalid_config', '这台服务器不能用密码登录，请换成 API 密钥')
-    case 42: return fail('invalid_config', config.auth === 'apikey' ? '这台服务器不支持 API 密钥，请换成用户名和密码' : '这台服务器不能用密码登录，请换成 API 密钥')
-    case 43: case 44: return fail('invalid_config', 'API 密钥不对，或者已经作废，请在插件设置里改')
-    case 50: return fail('forbidden', '这个用户没有权限')
-    case 60: return fail('forbidden', '试用期过了')
-    case 70: return fail('not_found', '服务器上没有这项内容')
-    case 10: if (config.auth === 'apikey') return fail('invalid_config', '这台服务器不支持 API 密钥，请换成用户名和密码'); break
-    case 20: case 30: return fail('unsupported', '版本太旧或太新，对不上')
+    case 40: return fail('invalid_config', t('bad_login', '用户名或密码不对，请在插件设置里改'))
+    case 41: return fail('invalid_config', t('need_key', '这台服务器不能用密码登录，请换成 API 密钥'))
+    case 42: return fail('invalid_config', config.auth === 'apikey' ? t('need_password', '这台服务器不支持 API 密钥，请换成用户名和密码') : t('need_key', '这台服务器不能用密码登录，请换成 API 密钥'))
+    case 43: case 44: return fail('invalid_config', t('bad_key', 'API 密钥不对，或者已经作废，请在插件设置里改'))
+    case 50: return fail('forbidden', t('no_permission', '这个用户没有权限'))
+    case 60: return fail('forbidden', t('trial_over', '试用期过了'))
+    case 70: return fail('not_found', t('gone', '服务器上没有这项内容'))
+    case 10: if (config.auth === 'apikey') return fail('invalid_config', t('need_password', '这台服务器不支持 API 密钥，请换成用户名和密码')); break
+    case 20: case 30: return fail('unsupported', t('versions', '版本太旧或太新，对不上'))
   }
   // 没有这个接口时，有的服务器也用通用的错误代码，只能看说明。别的都是出错，不能当成没有。
-  return Object.assign(fail('unavailable', '返回错误：' + (message.slice(0, 100) || '出错了')), { missing: /not (implemented|supported|found)|unknown|unsupported/i.test(message) })
+  return Object.assign(fail('unavailable', t('api_error', '返回错误：{reason}', { reason: message.slice(0, 100) || t('unknown', '出错了') })), { missing: /not (implemented|supported|found)|unknown|unsupported/i.test(message) })
 }
 
 // attempt 问一个可能没有的接口。服务器没有它、或者说没有内容时得到 undefined；连不上、登录不对照样抛出去。
@@ -223,7 +226,7 @@ function playlistsNamed(words) {
 
 function search(q) {
   if (q.type === 'playlist') return page(slice(playlistsNamed(q.query), q), 5 * MINUTE)
-  if (!FOUND[q.type]) throw fail('unsupported', '不支持这种搜索')
+  if (!FOUND[q.type]) throw fail('unsupported', t('no_search', '不支持这种搜索'))
   const [name, make] = FOUND[q.type]
   const found = list(searchThree(q.query, { [name + 'Count']: q.limit, [name + 'Offset']: offsetOf(q.cursor) })[name])
   return page(paged(make(found), found.length, q), 5 * MINUTE)
@@ -255,7 +258,7 @@ function playlistOf(id) { return whole(ask('getPlaylist', { id }).playlist, 'ent
 
 // whole 核对给全了没有。空的歌单可以不写 entry，但写着有歌却没有给的是回答残缺，不能当成空的。
 function whole(item, songs) {
-  if (!item || typeof item !== 'object' || songs && Number(item.songCount) > 0 && !list(item[songs]).length) throw fail('unavailable', '回答缺了一部分，稍后再试')
+  if (!item || typeof item !== 'object' || songs && Number(item.songCount) > 0 && !list(item[songs]).length) throw fail('unavailable', t('incomplete', '回答缺了一部分，稍后再试'))
   return item
 }
 
@@ -284,12 +287,12 @@ function get(q) {
     }
     case 'playlist': return done(found(playlist(playlistOf(id))), 5 * MINUTE)
   }
-  throw fail('unsupported', '不支持这种内容')
+  throw fail('unsupported', t('no_type', '不支持这种内容'))
 }
 
 // 回答里没有内容是服务器的问题，不能当成「没有这一项」。
 function found(entity) {
-  if (!entity.ref.id || !entity.title) throw fail('unavailable', '没有给出内容')
+  if (!entity.ref.id || !entity.title) throw fail('unavailable', t('nothing', '没有给出内容'))
   return entity
 }
 
@@ -306,7 +309,7 @@ function children(q) {
     }
     case 'track similar': return page({ items: similar(id, q.limit) })
   }
-  throw fail('unsupported', '不支持')
+  throw fail('unsupported', t('unsupported', '不支持'))
 }
 
 function newestFirst(items) { return items.sort((a, b) => text(b.releaseDate).localeCompare(text(a.releaseDate))) }
@@ -345,8 +348,8 @@ function similar(id, limit) {
 
 // ---- 浏览 ----
 
-const ALBUM_SORTS = [['newest', '最近添加'], ['recent', '最近播放'], ['frequent', '最常播放'], ['random', '随机'], ['starred', '收藏的'], ['highest', '评分最高'],
-  ['alphabeticalByName', '按名称'], ['alphabeticalByArtist', '按歌手']]
+const ALBUM_SORTS = [['newest', t('newest', '最近添加')], ['recent', t('recent', '最近播放')], ['frequent', t('frequent', '最常播放')], ['random', t('random', '随机')], ['starred', t('starred', '收藏的')], ['highest', t('highest', '评分最高')],
+  ['alphabeticalByName', t('by_name', '按名称')], ['alphabeticalByArtist', t('by_artist', '按歌手')]]
 const LIVELY = ['random', 'recent', 'frequent', 'starred', 'highest'] // 听一首、点一下就变的，不能存久
 
 function option(pairs) { return pairs.map(([value, label]) => ({ value, label })) }
@@ -363,11 +366,11 @@ function browseAlbums(q) {
   const data = paged(albums(got), got.length, q)
   if (sort === 'random' && !picked.genre) delete data.next // 每一页都是重新抽的，接着翻会重复
   if (!q.cursor) {
-    data.filters = [{ key: 'sort', label: '排列', value: sort, options: option(ALBUM_SORTS) }]
+    data.filters = [{ key: 'sort', label: t('sort', '排列'), value: sort, options: option(ALBUM_SORTS) }]
     const named = attempt('getGenres')
     const styles = list(named && named.genres && named.genres.genre).map(one => [text(one.value), Number(one.albumCount) || 0])
       .filter(([name, count]) => name && count).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name]) => [name, name])
-    if (styles.length > 1) data.filters.push({ key: 'genre', label: '风格', value: picked.genre || '', options: option([['', '全部风格'], ...styles]) })
+    if (styles.length > 1) data.filters.push({ key: 'genre', label: t('genre', '风格'), value: picked.genre || '', options: option([['', t('all_genres', '全部风格')], ...styles]) })
   }
   return page(data, sort === 'random' ? 0 : LIVELY.includes(sort) ? MINUTE : 5 * MINUTE)
 }
@@ -377,13 +380,13 @@ function browseArtists(q) {
   const items = kind === 'starred' ? artists(starred().artist)
     : artists(list((ask('getArtists').artists || {}).index).flatMap(group => list(group.artist)))
   const data = slice(items, q)
-  if (!q.cursor) data.filters = [{ key: 'kind', label: '显示', value: kind, options: option([['all', '全部'], ['starred', '收藏的']]) }]
+  if (!q.cursor) data.filters = [{ key: 'kind', label: t('show', '显示'), value: kind, options: option([['all', t('all', '全部')], ['starred', t('starred', '收藏的')]]) }]
   return page(data, kind === 'starred' ? MINUTE : 10 * MINUTE)
 }
 
 function browseTracks(q) {
   // 空的搜索词返回全部歌曲，只有 Navidrome 这样做，别的会报错或返回空的。
-  const kinds = [['random', '随机'], ['starred', '收藏的'], ['all', '全部']]
+  const kinds = [['random', t('random', '随机')], ['starred', t('starred', '收藏的')], ['all', t('all', '全部')]]
   const kind = kinds.some(([value]) => value === (q.filters || {}).kind) ? q.filters.kind : 'random'
   let data
   if (kind === 'starred') data = slice(tracks(starred().song), q)
@@ -391,7 +394,7 @@ function browseTracks(q) {
     const got = list(searchThree('""', { songCount: q.limit, songOffset: offsetOf(q.cursor) }).song)
     data = paged(tracks(got), got.length, q)
   } else data = { items: tracks((ask('getRandomSongs', { size: q.limit }).randomSongs || {}).song) }
-  if (!q.cursor) data.filters = [{ key: 'kind', label: '显示', value: kind, options: option(server.type.toLowerCase() === 'navidrome' ? kinds : kinds.slice(0, 2)) }]
+  if (!q.cursor) data.filters = [{ key: 'kind', label: t('show', '显示'), value: kind, options: option(server.type.toLowerCase() === 'navidrome' ? kinds : kinds.slice(0, 2)) }]
   return page(data, kind === 'all' ? 5 * MINUTE : kind === 'starred' ? MINUTE : 0)
 }
 
@@ -407,12 +410,12 @@ function home() {
     }
   }
   const shelf = (title, sort) => add(title, 'cards', () => albums(albumList(sort, 20, 0)), { node: 'albums', filters: { sort } })
-  shelf('最近添加的专辑', 'newest')
-  add('随机歌曲', 'tracks', () => tracks((ask('getRandomSongs', { size: 12 }).randomSongs || {}).song), { node: 'tracks', filters: { kind: 'random' } })
-  shelf('最常播放的专辑', 'frequent')
-  shelf('最近播放的专辑', 'recent')
-  add('收藏的歌曲', 'tracks', () => tracks(starred().song).slice(0, 12), { node: 'tracks', filters: { kind: 'starred' } })
-  add('歌单', 'cards', () => playlists((ask('getPlaylists').playlists || {}).playlist).slice(0, 20), { node: 'playlists' })
+  shelf(t('new_albums', '最近添加的专辑'), 'newest')
+  add(t('random_songs', '随机歌曲'), 'tracks', () => tracks((ask('getRandomSongs', { size: 12 }).randomSongs || {}).song), { node: 'tracks', filters: { kind: 'random' } })
+  shelf(t('top_albums', '最常播放的专辑'), 'frequent')
+  shelf(t('played_albums', '最近播放的专辑'), 'recent')
+  add(t('starred_songs', '收藏的歌曲'), 'tracks', () => tracks(starred().song).slice(0, 12), { node: 'tracks', filters: { kind: 'starred' } })
+  add(t('playlists', '歌单'), 'cards', () => playlists((ask('getPlaylists').playlists || {}).playlist).slice(0, 20), { node: 'playlists' })
   if (!sections.length && failure) throw failure
   return done({ sections }, 5 * MINUTE)
 }
@@ -425,7 +428,7 @@ function browse(q) {
     case 'tracks': return browseTracks(q)
     case 'playlists': return page(slice(playlists((ask('getPlaylists').playlists || {}).playlist), q), 2 * MINUTE)
   }
-  throw fail('unsupported', '没有这个入口')
+  throw fail('unsupported', t('no_entry', '没有这个入口'))
 }
 
 // ---- 播放 ----
@@ -450,7 +453,7 @@ function tiersOf(spec) {
 }
 
 function labelOf(spec) {
-  const name = { aif: 'AIFF', m4a: 'AAC', m4b: 'AAC', mp4: 'AAC', oga: 'OGG', opus: 'Opus' }[spec.s] || spec.s.toUpperCase() || '原文件'
+  const name = { aif: 'AIFF', m4a: 'AAC', m4b: 'AAC', mp4: 'AAC', oga: 'OGG', opus: 'Opus' }[spec.s] || spec.s.toUpperCase() || t('original', '原文件')
   if (LOSSLESS.includes(spec.s)) return spec.d > 16 || spec.r > 48000 ? name + ' ' + (spec.d || 16) + '/' + Math.round(spec.r / 100) / 10 : name
   return spec.b ? name + ' ' + spec.b + 'k' : name
 }
@@ -545,9 +548,9 @@ function image(q) {
 
 function test() {
   ask('ping')
-  const name = server.type ? server.type[0].toUpperCase() + server.type.slice(1) : 'Subsonic 服务器', about = name + (server.version ? ' ' + server.version.replace(/\s*\(.*\)$/, '') : '')
-  if (!albumList('newest', 1, 0).length) return { ok: true, data: { message: '连接正常：' + about + '。服务器里还没有专辑，或者这个用户看不到' } }
-  return { ok: true, data: { message: '连接正常：' + about } }
+  const name = server.type ? server.type[0].toUpperCase() + server.type.slice(1) : t('server_name', 'Subsonic 服务器'), about = name + (server.version ? ' ' + server.version.replace(/\s*\(.*\)$/, '') : '')
+  if (!albumList('newest', 1, 0).length) return { ok: true, data: { message: t('connected_empty', '连接正常：{server}。服务器里还没有专辑，或者这个用户看不到', { server: about }) } }
+  return { ok: true, data: { message: t('connected', '连接正常：{server}', { server: about }) } }
 }
 
 definePlugin({ music: { search, searchAll, match, get, children, browse, resolve, lyrics, image }, test })

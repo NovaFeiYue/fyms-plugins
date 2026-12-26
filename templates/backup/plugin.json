@@ -14,5 +14,59 @@
     { "key": "server", "label": "服务地址", "type": "url", "required": true, "placeholder": "https://files.example.com/backup/" },
     { "key": "token", "label": "访问令牌", "type": "secret", "help": "服务不要求令牌时留空。" }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "備份範本",
+      "description": "把 FYMS 的加密備份存到你自己的檔案服務",
+      "settings": {
+        "server": {
+          "label": "服務網址"
+        },
+        "token": {
+          "label": "存取權杖",
+          "help": "服務不需要權杖時留空。"
+        }
+      },
+      "messages": {
+        "upload_failed": "上傳沒有成功，伺服器傳回 {status}",
+        "upload_cut": "沒有傳完",
+        "connected": "連線正常",
+        "not_list": "伺服器傳回的不是檔案清單，請檢查服務網址",
+        "not_backup": "不是 FYMS 的備份檔案",
+        "rename": "重新命名",
+        "delete": "刪除",
+        "list": "列出檔案",
+        "bad_token": "存取權杖不正確",
+        "refused": "{doing}被拒絕",
+        "failed": "{doing}失敗，伺服器傳回 {status}"
+      }
+    },
+    "en": {
+      "name": "Backup template",
+      "description": "Stores encrypted FYMS backups on your own file service",
+      "settings": {
+        "server": {
+          "label": "Service URL"
+        },
+        "token": {
+          "label": "Access token",
+          "help": "Leave empty if the service doesn’t need one."
+        }
+      },
+      "messages": {
+        "upload_failed": "Upload failed. The server returned {status}.",
+        "upload_cut": "The upload didn’t finish",
+        "connected": "Connected",
+        "not_list": "The server didn’t return a file list. Check the service URL.",
+        "not_backup": "This isn’t an FYMS backup file",
+        "rename": "Renaming",
+        "delete": "Deleting",
+        "list": "Listing files",
+        "bad_token": "The access token is incorrect",
+        "refused": "{doing} was refused",
+        "failed": "{doing} failed. The server returned {status}."
+      }
+    }
+  }
 }

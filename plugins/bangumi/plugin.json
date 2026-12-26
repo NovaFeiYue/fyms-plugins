@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "fyms.bangumi",
   "name": "番组计划",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "从番组计划（Bangumi）取动画的中文名、简介、评分和海报",
   "author": "FYMS",
   "homepage": "https://bgm.tv",
@@ -35,5 +35,43 @@
       "help": "番组计划要求每个程序说明自己是谁。一般不用改。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "番組計畫",
+      "description": "從番組計畫（Bangumi）取得動畫的中文名稱、簡介、評分和海報",
+      "settings": {
+        "user_agent": { "help": "番組計畫要求每個程式說明自己是誰。一般不用改。" }
+      },
+      "permissions": { "http": ["搜尋動畫和取資料"] },
+      "provides": { "metadata": "番組計畫" },
+      "messages": {
+        "probe_empty": "連上了，但搜「一定存在的動畫」傳回空，可能被限流或攔截",
+        "connected": "連線正常",
+        "site_error": "番組計畫傳回錯誤：{reason}",
+        "no_entry": "番組計畫沒有這個條目",
+        "slow_down": "番組計畫要求降低頻率",
+        "bad_status": "番組計畫傳回 {status}",
+        "unreadable": "番組計畫傳回的內容看不懂，可能被攔截了"
+      }
+    },
+    "en": {
+      "name": "Bangumi",
+      "description": "Gets Chinese titles, overviews, ratings and posters for anime from Bangumi (bgm.tv)",
+      "settings": {
+        "user_agent": { "help": "Bangumi asks every app to identify itself. You usually don’t need to change this." }
+      },
+      "permissions": { "http": ["Search anime and get details"] },
+      "provides": { "metadata": "Bangumi" },
+      "messages": {
+        "probe_empty": "Connected, but a search for an anime that certainly exists came back empty. Requests may be limited or blocked.",
+        "connected": "Connected",
+        "site_error": "Bangumi returned an error: {reason}",
+        "no_entry": "Bangumi doesn’t have this entry",
+        "slow_down": "Bangumi asked for fewer requests",
+        "bad_status": "Bangumi returned {status}",
+        "unreadable": "Bangumi’s response couldn’t be read. The request may have been blocked."
+      }
+    }
+  }
 }

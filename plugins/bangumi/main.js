@@ -1,4 +1,8 @@
 // 番组计划刮削源。
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const API = 'https://api.bgm.tv'
 
 // 条目接口（/v0/subjects）由对方缓存着，缓存里没有时要等十几秒到一分钟，过后再取就很快。
@@ -14,8 +18,8 @@ definePlugin({
     probe: () => ({ ok: true, data: { hit: probe() } }),
   },
   test() {
-    if (!probe()) throw fail('unavailable', '连上了，但搜「一定存在的动画」返回空，可能被限流或拦截')
-    return { ok: true, data: { message: '连接正常' } }
+    if (!probe()) throw fail('unavailable', t('probe_empty', '连上了，但搜「一定存在的动画」返回空，可能被限流或拦截'))
+    return { ok: true, data: { message: t('connected', '连接正常') } }
   },
 })
 
@@ -26,7 +30,7 @@ function find(keyword) {
   if (!keyword) return []
   const body = parse(request('/search/subject/' + pathEscape(keyword) + '?type=2&responseGroup=large'))
   // 没有结果时状态码是 200，正文里写 404。其他代码是真的出错，不能当成没找到。
-  if (body.code && body.code !== 404) throw fail('unavailable', '番组计划返回错误：' + text(body.error))
+  if (body.code && body.code !== 404) throw fail('unavailable', t('site_error', '番组计划返回错误：{reason}', { reason: text(body.error) }))
   return (body.list || []).filter(item => item.id > 0).map(toCandidate)
 }
 
@@ -52,8 +56,8 @@ function quickDetails(id) {
     if (e.reason !== 'timeout') throw e
   }
   const body = parse(request('/subject/' + pathEscape(text(id)) + '?responseGroup=large'))
-  if (body.code === 404) throw fail('not_found', '番组计划没有这个条目')
-  if (body.code) throw fail('unavailable', '番组计划返回错误：' + text(body.error))
+  if (body.code === 404) throw fail('not_found', t('no_entry', '番组计划没有这个条目'))
+  if (body.code) throw fail('unavailable', t('site_error', '番组计划返回错误：{reason}', { reason: text(body.error) }))
   for (const key of ['name', 'name_cn', 'summary']) body[key] = plain(body[key])
   return toDetails(body, yearOf(text(body.air_date)) ? body.air_date : '', [])
 }
@@ -84,18 +88,18 @@ function request(path, timeoutMs) {
   if (timeoutMs) options.timeoutMs = Math.floor(timeoutMs)
   const response = http.fetch(API + path, options)
   if (response.status >= 200 && response.status < 300) return response.body
-  if (response.status === 404) throw fail('not_found', '番组计划没有这个条目')
+  if (response.status === 404) throw fail('not_found', t('no_entry', '番组计划没有这个条目'))
   if (response.status === 429) {
     const seconds = Number(response.headers['Retry-After'])
-    throw fail('rate_limited', '番组计划要求降低频率', seconds > 0 ? seconds * 1000 : 0)
+    throw fail('rate_limited', t('slow_down', '番组计划要求降低频率'), seconds > 0 ? seconds * 1000 : 0)
   }
-  throw fail('unavailable', '番组计划返回 ' + response.status)
+  throw fail('unavailable', t('bad_status', '番组计划返回 {status}', { status: response.status }))
 }
 
 function parse(content) {
   let body = null
   try { body = JSON.parse(content) } catch (e) { /* 下面统一说明 */ }
-  if (!body || typeof body !== 'object') throw fail('unavailable', '番组计划返回的内容看不懂，可能被拦截了')
+  if (!body || typeof body !== 'object') throw fail('unavailable', t('unreadable', '番组计划返回的内容看不懂，可能被拦截了'))
   return body
 }
 

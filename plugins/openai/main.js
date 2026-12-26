@@ -1,6 +1,9 @@
 /// <reference path="../../sdk/index.d.ts" />
 // 兼容 OpenAI 的对话接口。只负责发请求、把结果和用量整理好；提示词、限额和检查结果都由 FYMS 做。
 
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const base = String(config.url || '').replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\/chat\/completions$/, '')
 const MODES = ['schema', 'object', 'prompt']
 const REFUSED = ['content_filter', 'content_policy_violation', 'data_inspection_failed', 'sensitive', 'safety']
@@ -45,17 +48,19 @@ function retryAfter(headers) {
 function explain(response) {
   const { status, headers, data } = response
   const error = problem(data)
-  const said = error.message ? '：' + error.message.slice(0, 200) : ''
-  if (/insufficient_quota|insufficient_balance|billing/i.test(error.code) || status === 402) fail('forbidden', '余额或额度不足，请到服务商那里充值' + said)
+  const reason = error.message.slice(0, 200)
+  // 服务商给了原因的，接在后面。
+  const because = said => reason ? t('because', '{said}：{reason}', { said, reason }) : said
+  if (/insufficient_quota|insufficient_balance|billing/i.test(error.code) || status === 402) fail('forbidden', because(t('no_credit', '余额或额度不足，请到服务商那里充值')))
   switch (status) {
-    case 401: fail('auth_required', '密钥不对，或者没有填')
-    case 403: fail('forbidden', '服务商拒绝了请求，可能是没有这个模型的权限，或者所在地区不能用' + said)
-    case 404: fail('invalid_config', '找不到这个模型或地址，请检查接口地址和模型的名字' + said)
-    case 429: fail('rate_limited', '请求太频繁' + said, retryAfter(headers))
-    case 400: case 413: case 422: fail('unsupported', '服务商说请求不对' + said)
+    case 401: fail('auth_required', t('bad_key', '密钥不对，或者没有填'))
+    case 403: fail('forbidden', because(t('refused', '服务商拒绝了请求，可能是没有这个模型的权限，或者所在地区不能用')))
+    case 404: fail('invalid_config', because(t('no_model', '找不到这个模型或地址，请检查接口地址和模型的名字')))
+    case 429: fail('rate_limited', because(t('too_often', '请求太频繁')), retryAfter(headers))
+    case 400: case 413: case 422: fail('unsupported', because(t('bad_request', '服务商说请求不对')))
   }
-  if (status >= 500) fail('unavailable', '服务商出错了，返回 ' + status + said)
-  if (status < 200 || status > 299) fail('invalid_config', '返回了 ' + status + '，这个地址可能不是模型接口')
+  if (status >= 500) fail('unavailable', because(t('server_error', '服务商出错了，返回 {status}', { status })))
+  if (status < 200 || status > 299) fail('invalid_config', t('not_api', '返回了 {status}，这个地址可能不是模型接口', { status }))
 }
 
 function request(q, mode, limitField) {
@@ -132,7 +137,7 @@ function chat(q, ctx) {
   }
   explain(response)
   const choice = response.data && response.data.choices && response.data.choices[0]
-  if (!choice || !choice.message) fail('unavailable', '返回的内容看不懂，这个地址可能不是兼容 OpenAI 的接口')
+  if (!choice || !choice.message) fail('unavailable', t('unreadable', '返回的内容看不懂，这个地址可能不是兼容 OpenAI 的接口'))
   let text = choice.message.content
   if (Array.isArray(text)) text = text.map((part) => part.text || '').join('')
   // 有的本地模型把思考过程写在正文前面。
@@ -153,8 +158,8 @@ definePlugin({
   ai: { chat, models },
   test(q, ctx) {
     const { data } = chat({ messages: [{ role: 'user', content: '只回复两个字：可用' }], maxTokens: 200 }, ctx)
-    if (data.finish === 'refused') fail('forbidden', '模型拒绝回答')
-    if (!data.text.trim()) fail('unsupported', '模型没有返回文字。会先思考的模型可能把长度用完了，可以在「附加参数」里关掉思考')
-    return { ok: true, data: { message: '连接正常，模型 ' + data.model + '，这次用了 ' + (data.usage.input + data.usage.output) + ' 个用量单位。要翻译简介，到「系统 → 服务设置 → AI」里打开' } }
+    if (data.finish === 'refused') fail('forbidden', t('model_refused', '模型拒绝回答'))
+    if (!data.text.trim()) fail('unsupported', t('no_text', '模型没有返回文字。会先思考的模型可能把长度用完了，可以在「附加参数」里关掉思考'))
+    return { ok: true, data: { message: t('connected', '连接正常，模型 {model}，这次用了 {used} 个用量单位。要翻译简介，到「系统 → 服务设置 → AI」里打开', { model: data.model, used: data.usage.input + data.usage.output }) } }
   },
 })

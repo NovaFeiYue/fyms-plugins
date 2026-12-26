@@ -18,5 +18,43 @@
       "help": "列出有哪些作品和分集的 JSON 文件，格式见插件说明。"
     }
   ],
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "彈幕範本",
+      "description": "從你放在網路上的目錄檔案裡找彈幕",
+      "settings": {
+        "catalog": {
+          "label": "目錄檔案網址",
+          "help": "列出有哪些作品和分集的 JSON 檔案，格式見外掛說明。"
+        }
+      },
+      "messages": {
+        "no_work": "目錄裡沒有這部作品",
+        "connected": "連線正常，目錄裡有 {count} 部作品",
+        "not_catalog": "這個網址傳回的不是目錄檔案，請檢查網址",
+        "no_file": "伺服器上沒有這個檔案",
+        "refused": "伺服器拒絕存取",
+        "bad_status": "伺服器傳回 {status}"
+      }
+    },
+    "en": {
+      "name": "Danmaku template",
+      "description": "Finds comments in a catalog file you host online",
+      "settings": {
+        "catalog": {
+          "label": "Catalog URL",
+          "help": "A JSON file listing the titles and episodes. See the plugin guide for the format."
+        }
+      },
+      "messages": {
+        "no_work": "This title isn’t in the catalog",
+        "connected": "Connected. The catalog has {count} {count|title|titles}.",
+        "not_catalog": "This address didn’t return a catalog file. Check the URL.",
+        "no_file": "The file doesn’t exist on the server",
+        "refused": "The server refused access",
+        "bad_status": "The server returned {status}"
+      }
+    }
+  }
 }

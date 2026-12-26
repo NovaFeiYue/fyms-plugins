@@ -23,5 +23,51 @@
   ],
   "permissions": {},
   "limits": { "buckets": { "default": { "everyMs": 200, "burst": 5 } } },
-  "dataVersion": 1
+  "dataVersion": 1,
+  "i18n": {
+    "zh-TW": {
+      "name": "線上來源範本",
+      "description": "讀取你自己放在網路上的片單，在「線上媒體」裡瀏覽和播放",
+      "provides": {
+        "source": "片單檔案"
+      },
+      "fields": {
+        "endpoints": {
+          "label": "網站網址（每行一個）",
+          "help": "片單檔案所在的目錄。寫了幾個時，打不開會自動換下一個。"
+        },
+        "catalog": {
+          "label": "片單檔名",
+          "help": "不寫是 titles.json。"
+        }
+      },
+      "messages": {
+        "ready": "外掛正常。網站能不能用，到「線上媒體」裡逐一檢測",
+        "bad_status": "網站傳回 {status}",
+        "not_list": "網站傳回的不是片單"
+      }
+    },
+    "en": {
+      "name": "Online source template",
+      "description": "Reads a list you host online, to browse and play in Online media",
+      "provides": {
+        "source": "List file"
+      },
+      "fields": {
+        "endpoints": {
+          "label": "Site URLs (one per line)",
+          "help": "The folder that holds the list file. If one doesn’t open, the next is used."
+        },
+        "catalog": {
+          "label": "List file name",
+          "help": "Defaults to titles.json."
+        }
+      },
+      "messages": {
+        "ready": "The plugin works. Check each site in Online media.",
+        "bad_status": "The site returned {status}",
+        "not_list": "The site didn’t return a list"
+      }
+    }
+  }
 }

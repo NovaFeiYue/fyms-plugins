@@ -31,6 +31,8 @@ declare namespace Fyms {
     /** 只用后备方式得到，稍后值得再试。 */
     degraded?: boolean
     warnings?: string[]
+    /** 这次调用带着账号，而对方换了登录信息（例如新的 Cookie）时，交回整份新的凭据，FYMS 存下来给以后用。要接口 1.6，旧版会忽略。 */
+    credential?: Record<string, any>
   }
 
   interface Failure {
@@ -60,6 +62,10 @@ declare namespace Fyms {
   }
 
   interface CallContext {
+    /** 站点的内容用什么语言（后台的「服务器语言」），给上游本身分语言的插件参考，例如搜索结果用哪种语言。不是正在看的人的语言，也不影响界面文字。要接口 1.8。 */
+    language?: 'zh-CN' | 'zh-TW' | 'en'
+    /** 这个 FYMS 的接口版本，例如 1.7。1.7 之前没有，所以有它就能用 1.7 的写法。 */
+    host?: string
     callId: string
     /** 这是哪一份配置。 */
     instanceId: string
@@ -438,6 +444,8 @@ declare namespace Fyms {
      */
     image?(q: { url: string }, ctx: CallContext): Returns<{ url: string; headers?: Record<string, string> }>
     browse?(q: MusicBrowseArgs, ctx: CallContext): Returns<MusicBrowsePage>
+    /** 清单写了 mv 时必须有。放不了不算出错：返回空的 variants，写上 denied。要接口 1.4。 */
+    resolveMv?(q: MusicMvArgs, ctx: CallContext): Returns<MusicMv>
     lyrics?(q: MusicItemArgs, ctx: CallContext): Returns<MusicLyrics>
     /** 一次最多 10 首，results 与 items 一一对应。像的都返回，是不是同一首由 FYMS 判断。清单写了 fillOnly 时必须有。 */
     match?(q: { items: MusicWanted[] }, ctx: CallContext): Returns<{ results: { items: MusicEntity[] }[] }>
@@ -454,7 +462,8 @@ declare namespace Fyms {
 
   /** 音质，从低到高。low 约 96k 以下，standard 约 128～192k，high 是更高的有损，lossless 是 16 位无损，hires 是 24 位或更高采样。 */
   type MusicTier = 'low' | 'standard' | 'high' | 'lossless' | 'hires' | 'spatial'
-  type MusicType = 'track' | 'album' | 'artist' | 'playlist' | 'chart' | 'radio'
+  /** mv 只在清单写了 mv 时用，要接口 1.4。 */
+  type MusicType = 'track' | 'album' | 'artist' | 'playlist' | 'chart' | 'radio' | 'mv'
 
   /** id 是上游不变的编号，隔几年只凭它也要能查详情、取播放地址。别的编号放进 hint，不要编在一起。 */
   interface MusicRef {
@@ -495,6 +504,8 @@ declare namespace Fyms {
     /** 只在榜单里。 */
     rank?: number
     rankChange?: number
+    /** 这首歌的 MV 的编号，没有就不写。列表里就要带上，FYMS 靠它决定出不出现入口。要接口 1.4，旧版会忽略。 */
+    mv?: string
 
     /** 专辑：album、ep、single、live、compilation、soundtrack。 */
     kind?: string
@@ -752,7 +763,7 @@ declare namespace Fyms {
 
   interface MusicSearchArgs {
     query: string
-    /** track、album、artist、playlist、lyric。lyric 是按歌词找歌。 */
+    /** track、album、artist、playlist、lyric。lyric 是按歌词找歌。清单写了 mv.search 时还有 mv。 */
     type: string
     cursor?: string
     limit: number
@@ -765,7 +776,7 @@ declare namespace Fyms {
 
   interface MusicChildrenArgs {
     ref: MusicRef
-    /** tracks、albums、similar、versions、playlists。不支持的抛 unsupported。 */
+    /** tracks、albums、similar、versions、playlists。清单写了 mv 时，歌手还有 mvs。不支持的抛 unsupported。 */
     relation: string
     cursor?: string
     limit: number
@@ -780,6 +791,45 @@ declare namespace Fyms {
     tier: MusicTier
     /** 刚才试过、不能用的 key。 */
     exclude?: string[]
+  }
+
+  interface MusicMvArgs {
+    ref: MusicRef
+    hint?: string
+    /** 最高要多清楚，用画面的高度表示，例如 1080。 */
+    height: number
+    /** 刚才试过、不能用的 key。 */
+    exclude?: string[]
+  }
+
+  interface MusicMv {
+    /** 不超过 height 的几档，从清楚到不清楚。只要能边下边放、能从中间取的 MP4。 */
+    variants: MusicMvVariant[]
+    /** 能选的全部清晰度，给界面切换用。 */
+    available?: MusicMvQuality[]
+    denied?: MusicDenied
+  }
+
+  interface MusicMvVariant {
+    /** 稳定的代号，同一个 MV 同一个 key 必须是同一份内容。 */
+    key: string
+    height: number
+    /** 不写时显示成 1080P 这样。 */
+    label?: string
+    url: string
+    headers?: Record<string, string>
+    /** Unix 毫秒。 */
+    expiresAt?: number
+    /** 不写就当作 h264。别的编码不会用：不是每个浏览器都放得了，FYMS 也不转视频。 */
+    codec?: string
+    /** 字节。 */
+    size?: number
+  }
+
+  interface MusicMvQuality {
+    height: number
+    label?: string
+    size?: number
   }
 
   interface MusicBrowseArgs {
@@ -818,10 +868,16 @@ declare namespace Fyms {
     message?: string
     qr?: AccountQR
     form?: AccountField[]
+    /** form 的按钮文字，例如「发送验证码」，最多 12 个字，不写是「登录」。写了它，form 可以是空的。要接口 1.7，旧版会忽略。 */
+    submit?: string
+    /** form 的次要按钮。要接口 1.7，旧版会忽略。 */
+    action?: AccountAction
     /** 默认 2000，最少 1000。 */
     pollAfterMs?: number
     /** 二维码什么时候过期，Unix 毫秒。 */
     expiresAt?: number
+    /** failed 时写 true，表示只是二维码过期了，页面会自动换一张。要接口 1.5，旧版会忽略。 */
+    expired?: boolean
     /** done 时必须有，最多 16 KB。写上 expiresAt（Unix 毫秒）才会自动续期，也可以写 refreshAfter。 */
     credential?: Record<string, any>
     profile?: AccountProfile
@@ -840,6 +896,15 @@ declare namespace Fyms {
     label: string
     type: 'text' | 'secret'
     placeholder?: string
+  }
+
+  /** 例如「重新发送」。点了它，下一次 poll 的 input 里只有 { [key]: '1' }，没有填的内容。 */
+  interface AccountAction {
+    key: string
+    /** 最多 12 个字。 */
+    label: string
+    /** 过多久才能点，页面显示倒计时。最多 10 分钟，不写就是马上能点。 */
+    waitMs?: number
   }
 
   interface AccountProfile {
@@ -901,6 +966,34 @@ declare namespace Fyms {
 
   interface Http {
     fetch(url: string, options?: FetchOptions): FetchResponse
+  }
+
+  interface SocketOptions {
+    headers?: Record<string, string>
+    /** 子协议，例如 ['mqtt']。 */
+    protocols?: string[]
+    /** 建立连接最多等多久，默认 10000。 */
+    timeoutMs?: number
+  }
+
+  interface SocketMessage {
+    /** 收到的一条：二进制是 Uint8Array，文字是字符串。没有新消息时是 null。 */
+    data: Uint8Array | string | null
+    /** 已经断开，而且之前收到的都取完了。 */
+    closed: boolean
+    /** 断开的原因：closed 对方断开，expired 满 5 分钟，too_large 内容太多，gone 没有这条连接。没断时是空的。 */
+    reason: string
+  }
+
+  /** WebSocket 连接，只有 account 的 start 和 poll 能用。旧版没有 ws，用之前先看 typeof ws。要接口 1.5。 */
+  interface Ws {
+    /** 只能连清单里写了 ws 的网站，只能用 wss。返回编号，放在 state 里，下一次 poll 接着用。 */
+    open(url: string, options?: SocketOptions): string
+    /** 文字按文字发，Uint8Array 按二进制发。已经断开时返回 false。 */
+    send(id: string, data: Uint8Array | string): boolean
+    /** 取最早收到的一条。没有时最多等 waitMs，默认不等，最多 5000。 */
+    receive(id: string, waitMs?: number): SocketMessage
+    close(id: string): void
   }
 
   /** 每份配置各有一份，互相看不到。值是能转成 JSON 的内容。 */
@@ -972,6 +1065,15 @@ declare namespace Fyms {
     decode(text: string): string
   }
 
+  /** 要接口 1.8。旧版没有 fyms 这个对象，先用 typeof fyms 判断。 */
+  interface Texts {
+    /**
+     * 写一句给人看的话，返回普通的字符串，放进哪个字段、和别的文字拼起来都行。code 对应清单 i18n 里 messages 的译文，text 是原文，
+     * 参数写成 {name}。没有译文的显示原文。例：fyms.t('vip_needed', '{song} 要开通会员才能听', { song: '晴天' })
+     */
+    t(code: string, text: string, values?: Record<string, string | number | string[]>): string
+  }
+
   interface Rule {
     /** 用在线规则的表达式取值，例如 'css:a@href'。取到几个就返回几个，只有一个时返回文字。 */
     eval(input: unknown, expression: string): any
@@ -990,7 +1092,9 @@ declare const config: Record<string, any>
 declare const credential: Record<string, any> | null
 /** 写进插件日志。一次调用最多 200 行，每行最多 4 KB。用户填的密钥会被自动打码。 */
 declare function log(...values: unknown[]): void
+declare const fyms: Fyms.Texts
 declare const http: Fyms.Http
+declare const ws: Fyms.Ws
 declare const store: Fyms.Store
 declare const html: Fyms.Html
 declare const url: Fyms.Url

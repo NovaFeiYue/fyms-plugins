@@ -1,4 +1,8 @@
 // Jellyfin / Emby 音乐库。地址、用户和密钥由管理员配置，目录和封面中不保存认证信息。
+
+// 给人看的话用 t(代码, 原文, 参数) 写，译文在 plugin.json 的 i18n 里。旧版 FYMS 没有 fyms，只显示原文。
+const t = typeof fyms === 'undefined' ? (code, text, values) => text.replace(/\{(\w+)\}/g, (slot, name) => [].concat(values[name]).join('、')) : fyms.t
+
 const types = { track: 'Audio', album: 'MusicAlbum', artist: 'MusicArtist', playlist: 'Playlist' }
 const nodes = { tracks: 'track', albums: 'album', artists: 'artist', playlists: 'playlist' }
 const text = value => value == null ? '' : String(value).trim()
@@ -8,7 +12,7 @@ const fields = 'Genres,ItemCounts,ChildCount,MediaSources'
 const goodID = id => /^[0-9a-z_-]{1,128}$/i.test(text(id))
 function fail(code, message) { throw Object.assign(new Error(message), { code }) }
 function idOf(value) {
-  if (!goodID(value)) fail('invalid_request', '内容编号无效')
+  if (!goodID(value)) fail('invalid_request', t('bad_id', '内容编号无效'))
   return text(value)
 }
 
@@ -26,8 +30,8 @@ function compact(obj) {
 
 function headers() {
   const token = text(config.api_key)
-  if (!token || /[\s"\\]/.test(token)) fail('invalid_config', '请检查 API 密钥或用户令牌')
-  if (!/^https?:\/\/[^/@\s]+(?:\/|$)/i.test(base)) fail('invalid_config', '请检查服务器地址')
+  if (!token || /[\s"\\]/.test(token)) fail('invalid_config', t('check_key', '请检查 API 密钥或用户令牌'))
+  if (!/^https?:\/\/[^/@\s]+(?:\/|$)/i.test(base)) fail('invalid_config', t('check_url', '请检查服务器地址'))
   return { Authorization: 'MediaBrowser Client="FYMS", Device="Music", DeviceId="fyms-music", Version="1.0", Token="' + token + '"', 'X-Emby-Token': token }
 }
 
@@ -41,16 +45,16 @@ function ask(path, args, optional) {
   const response = http.fetch(address(path, args), { headers: headers(), timeoutMs: 7000 })
   const status = response.status
   if (optional && [204, 404, 405, 501].includes(status)) return null
-  if (status === 401) fail('invalid_config', '密钥或令牌无效，请检查设置')
-  if (status === 403) fail('forbidden', '没有权限读取，请检查账号的音乐库权限')
-  if (status === 429) fail('rate_limited', '请求太频繁，请稍后再试')
-  if (status === 404 && /^\/Users\/[^/]+\/Items\/[^/]+$/.test(path)) fail('not_found', '找不到这项内容')
-  if (status !== 200) fail('unavailable', '服务器暂时无法提供内容')
+  if (status === 401) fail('invalid_config', t('bad_key', '密钥或令牌无效，请检查设置'))
+  if (status === 403) fail('forbidden', t('refused', '没有权限读取，请检查账号的音乐库权限'))
+  if (status === 429) fail('rate_limited', t('too_often', '请求太频繁，请稍后再试'))
+  if (status === 404 && /^\/Users\/[^/]+\/Items\/[^/]+$/.test(path)) fail('not_found', t('gone', '找不到这项内容'))
+  if (status !== 200) fail('unavailable', t('unavailable', '服务器暂时无法提供内容'))
   try {
     const data = JSON.parse(response.body)
     if (data && typeof data === 'object') return data
   } catch (_) { /* 只给出固定提示，不回显服务器返回的内容 */ }
-  fail('unavailable', '服务器返回的内容不完整，请检查地址')
+  fail('unavailable', t('incomplete', '服务器返回的内容不完整，请检查地址'))
 }
 
 // API 密钥不对应某个用户，按指定账号浏览；个人令牌可直接取本人。
@@ -65,10 +69,10 @@ function user() {
   if (!name) account = ask('/Users/Me')
   else {
     const users = ask('/Users')
-    if (!Array.isArray(users)) fail('unavailable', '读取用户列表失败')
+    if (!Array.isArray(users)) fail('unavailable', t('no_users', '读取用户列表失败'))
     account = users.find(u => text(u.Name).toLowerCase() === name.toLowerCase()) || users.find(u => text(u.Id) === name)
   }
-  if (!account || !goodID(account.Id)) fail('invalid_config', '请检查用户名或用户编号')
+  if (!account || !goodID(account.Id)) fail('invalid_config', t('check_user', '请检查用户名或用户编号'))
   current = text(account.Id)
   store.set(cacheKey, current, 600)
   return current
@@ -81,7 +85,7 @@ function cover(id) {
 function image(q) {
   // 只从旧地址取编号。即使输入的域名不可信，认证头也只发往配置的服务器。
   const match = /\/Items\/([a-z0-9_-]+)\/Images\/Primary(?:\?|$)/i.exec(q.url)
-  if (!match) fail('invalid_request', '封面地址无效')
+  if (!match) fail('invalid_request', t('bad_cover', '封面地址无效'))
   return ok({ ...cover(idOf(match[1])), headers: headers() })
 }
 
@@ -143,7 +147,7 @@ function library(id, params) {
 }
 
 function items(type, q, params, playlist) {
-  if (!Object.hasOwnProperty.call(types, type)) fail('unsupported', '不支持这种内容')
+  if (!Object.hasOwnProperty.call(types, type)) fail('unsupported', t('no_type', '不支持这种内容'))
   const from = Math.max(0, parseInt(q.cursor, 10) || 0), limit = q.limit || 30
   const uid = user()
   const path = playlist ? '/Playlists/' + idOf(playlist) + '/Items' : type === 'artist' ? '/Artists' : ''
@@ -151,7 +155,7 @@ function items(type, q, params, playlist) {
   const filter = playlist ? {} : { Recursive: true, IncludeItemTypes: type === 'artist' ? 'Audio' : types[type], SortBy: 'SortName', SortOrder: 'Ascending' }
   const args = { UserId: uid, ...filter, Fields: fields, StartIndex: from, Limit: limit, EnableTotalRecordCount: true, ...params }
   const data = path ? ask(path, args) : library('', args)
-  if (!Array.isArray(data.Items)) fail('unavailable', '列表不完整')
+  if (!Array.isArray(data.Items)) fail('unavailable', t('bad_list', '列表不完整'))
   const result = data.Items.map(item => entity(item, type)).filter(Boolean)
   const next = from + data.Items.length, total = data.TotalRecordCount
   const more = total == null ? data.Items.length >= limit : next < total
@@ -169,7 +173,7 @@ function searchAll(q) {
 function detail(id) { return library(idOf(id), { Fields: fields + ',MediaStreams' }) }
 function get(q) {
   const result = entity(detail(q.ref.id), q.ref.type)
-  if (!result) fail('unavailable', '服务器没有返回完整资料')
+  if (!result) fail('unavailable', t('no_details', '服务器没有返回完整资料'))
   return ok(result, 600)
 }
 
@@ -181,13 +185,13 @@ function children(q) {
     case 'artist albums': return ok(items('album', q, { ArtistIds: id, SortBy: 'ProductionYear,SortName', SortOrder: 'Descending' }), 600)
     case 'playlist tracks': return ok(items('track', q, {}, id), 120)
   }
-  fail('unsupported', '不支持这种列表')
+  fail('unsupported', t('no_list', '不支持这种列表'))
 }
 
 function browse(q) {
   if (q.node === 'home') {
     const sections = []
-    for (const [node, title] of [['albums', '最近添加'], ['tracks', '新歌'], ['playlists', '歌单']]) {
+    for (const [node, title] of [['albums', t('newest', '最近添加')], ['tracks', t('new_songs', '新歌')], ['playlists', t('playlists', '歌单')]]) {
       const rows = items(nodes[node], { limit: Math.min(q.limit || 12, 12) }, { SortBy: 'DateCreated', SortOrder: 'Descending' }).items
       if (rows.length) sections.push({ title, items: rows, more: { node } })
     }
@@ -204,12 +208,12 @@ function resolve(q) {
   }
   if (!info || !info.container || !info.codec) {
     const item = detail(id)
-    if (item.Type !== 'Audio') fail('unavailable', '没有歌曲的音频信息')
+    if (item.Type !== 'Audio') fail('unavailable', t('no_audio', '没有歌曲的音频信息'))
     info = media(item)
   }
   const key = 'raw_' + (info.size || 0)
   const variant = {
-    key, tier: tier(info), label: text(info.codec || info.container).toUpperCase() || '原音质', media: info,
+    key, tier: tier(info), label: text(info.codec || info.container).toUpperCase() || t('original', '原音质'), media: info,
     url: address('/Audio/' + id + '/stream', { Static: true }), headers: headers(),
     cache: { store: 'disk', maxAgeSec: 30 * 86400 },
   }
@@ -261,7 +265,7 @@ function lyrics(q) {
 
 function test() {
   const page = items('track', { limit: 1 }, {})
-  return ok({ message: page.items.length ? '连接正常，可以读取歌曲' : '连接正常，账号还看不到歌曲' })
+  return ok({ message: page.items.length ? t('connected', '连接正常，可以读取歌曲') : t('connected_empty', '连接正常，账号还看不到歌曲') })
 }
 
 definePlugin({ music: { search, searchAll, get, children, browse, resolve, lyrics, image }, test })
